@@ -7,40 +7,38 @@ export function parseResource(text) {
   const lines = text.split('\n');
   const sections = [];
   let current = null;
-  for (let i = 0; i < lines.length; i++) {
-    const head = /^\[([\w.-]+)(.*)$/.exec(lines[i]);
+  let i = 0;
+  /** Joins lines from `start` on until all strings and brackets that were opened are closed again. */
+  const whole = (start) => {
+    const parts = [start];
+    const state = { depth: 0, quoted: false };
+    for (scan(start, state); (state.quoted || state.depth > 0) && i + 1 < lines.length; scan(parts.at(-1), state)) parts.push(lines[++i]);
+    return parts.join('\n');
+  };
+  for (; i < lines.length; i++) {
+    const line = i + 1;
+    const head = /^\[([\w.-]+)/.exec(lines[i]);
     if (head) {
-      let rest = head[2];
-      const line = i + 1;
-      while (!closed(`[${rest}`) && i + 1 < lines.length) rest += `\n${lines[++i]}`;
-      current = { tag: head[1], attrs: attributes(rest), props: new Map(), line };
+      current = { tag: head[1], attrs: attributes(whole(lines[i]).slice(head[0].length)), props: new Map(), line };
       sections.push(current);
       continue;
     }
     const prop = /^([^\s=;][^=]*?)\s*=\s*(.*)$/.exec(lines[i]);
-    if (!prop || !current) continue;
-    const line = i + 1;
-    let value = prop[2];
-    while (!closed(value) && i + 1 < lines.length) value += `\n${lines[++i]}`;
-    current.props.set(prop[1].replace(/^"|"$/g, ''), { value: value.trim(), line });
+    if (prop && current) current.props.set(prop[1].replace(/^"|"$/g, ''), { value: whole(prop[2]).trim(), line });
   }
   return { sections };
 }
 
-/** True when all strings and brackets that were opened are closed again. */
-function closed(value) {
-  let depth = 0;
-  let quoted = false;
-  for (let i = 0; i < value.length; i++) {
-    const c = value[i];
-    if (quoted) {
+function scan(text, state) {
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (state.quoted) {
       if (c === '\\') i++;
-      else if (c === '"') quoted = false;
-    } else if (c === '"') quoted = true;
-    else if ('([{'.includes(c)) depth++;
-    else if (')]}'.includes(c)) depth--;
+      else if (c === '"') state.quoted = false;
+    } else if (c === '"') state.quoted = true;
+    else if (c === '(' || c === '[' || c === '{') state.depth++;
+    else if (c === ')' || c === ']' || c === '}') state.depth--;
   }
-  return !quoted && depth <= 0;
 }
 
 function attributes(text) {

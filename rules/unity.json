@@ -214,7 +214,7 @@
         {
           "file": "Runtime/Export/Serialization/Serialization.cs",
           "anywhere": "class SerializeField",
-          "new": "AttributeUsage\\(AttributeTargets\\.Field\\)"
+          "new": "AttributeUsage\\(AttributeTargets\\.Field\\)\\]\\s*public sealed partial class SerializeField"
         }
       ],
       "tests": {
@@ -316,7 +316,9 @@
       "match": [
         {
           "member": "GetInstanceID",
-          "on": "Object"
+          "on": "Object",
+          "loose": true,
+          "called": true
         }
       ],
       "fix": "Write GetEntityId() and store the result as EntityId. It has 8 bytes, so a cast to int gives wrong objects.",
@@ -936,7 +938,8 @@
       "changed": "6000.5",
       "when": [
         {
-          "setting": "applicationIdentifier/Android"
+          "setting": "applicationIdentifier/Android",
+          "matches": "^(?!com\\.(Company|DefaultCompany|unity3d|UnityTechnologies|unity)\\.)"
         }
       ],
       "match": [
@@ -1040,7 +1043,8 @@
       "changed": "6000.7",
       "when": [
         {
-          "setting": "applicationIdentifier/iPhone"
+          "setting": "applicationIdentifier/iPhone",
+          "matches": "^(?!com\\.(Company|DefaultCompany|unity3d|UnityTechnologies|unity)\\.)"
         }
       ],
       "match": [
@@ -1126,7 +1130,8 @@
             "FindObjectOfType",
             "FindObjectsOfType"
           ],
-          "on": "Object"
+          "on": "Object",
+          "loose": true
         }
       ],
       "fix": "Write FindAnyObjectByType and FindObjectsByType. The new list is not sorted, so do not rely on its order.",
@@ -1160,7 +1165,8 @@
       "match": [
         {
           "member": "FindFirstObjectByType",
-          "on": "Object"
+          "on": "Object",
+          "loose": true
         },
         {
           "type": "FindObjectsSortMode"

@@ -37,6 +37,9 @@ function godot() {
 
 function unity() {
   const classes = {};
+  // Several classes share a name with one in a package, such as Image and Button of uGUI.
+  // The namespace tells them apart, so it is kept as an index into this list.
+  const namespaces = [];
   for (const version of ['2021.3', '6000.0', '6000.7']) {
     const api = unityApi(version);
     const declared = (name) => api[name]?.find((d) => ['class', 'struct', 'interface'].includes(d.kind) && /^Unity/.test(d.ns ?? ''));
@@ -50,16 +53,21 @@ function unity() {
       const bases = api[key].map((x) => x.base && strip(x.base)).filter((b) => b && b !== key && declared(b));
       const base = bases.find((b) => api[b].some((x) => x.kind === 'class')) ?? bases[0];
       if (base) c.base = base;
+      for (const x of api[key]) {
+        if (!/^Unity/.test(x.ns ?? '')) continue;
+        if (!namespaces.includes(x.ns)) namespaces.push(x.ns);
+        c.in = [...new Set([...(c.in ?? []), namespaces.indexOf(x.ns)])];
+      }
     }
     for (const [key, list] of Object.entries(api)) {
       const [owner, member, more] = key.split('.');
-      if (!member || more || !classes[owner] || !/^UnityEngine/.test(declared(owner)?.ns ?? '')) continue;
+      if (!member || more || !classes[owner] ) continue;
       const type = strip(list[0].type ?? '');
       const element = type.replace(/\[\]$/, '');
       if (member !== owner && declared(element) && !/^(Vector|Quaternion|Color|Matrix4x4|Rect|Bounds|Ray|GUIStyle|GUIContent|LayerMask)/.test(element)) (classes[owner].members ??= {})[member] = type;
     }
   }
-  save('unity-types', { classes: sorted(classes) });
+  save('unity-types', { namespaces, classes: sorted(classes) });
 }
 godot();
 unity();

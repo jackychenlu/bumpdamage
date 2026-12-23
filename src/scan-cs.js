@@ -144,9 +144,45 @@ function readType(s, i) {
   return { type, next };
 }
 
+/**
+ * `Image` is a UI Toolkit class only where its namespace is in reach. Elsewhere it is somebody else's class,
+ * for example the one of uGUI, so it gets another name and matches nothing.
+ */
+function hideForeignNames(s, namespacesOf) {
+  const reachable = new Set(['']);
+  s.forEach((token, i) => {
+    if (!isId(token, 'using') && !isId(token, 'namespace')) return;
+    let name = '';
+    for (let k = isId(s[i + 1], 'static') ? i + 2 : i + 1; isId(s[k]) || isP(s[k], '.'); k++) name += s[k].v;
+    reachable.add(name);
+    // Code inside `namespace A.B` also sees A.
+    if (token.v === 'namespace') while (name.includes('.')) reachable.add((name = name.slice(0, name.lastIndexOf('.'))));
+  });
+  // using Item = UnityEditor.IMGUI.Controls.TreeViewItem<int>;
+  const aliases = new Map();
+  s.forEach((token, i) => {
+    if (!isId(token, 'using') || !isId(s[i + 1]) || !isP(s[i + 2], '=')) return;
+    let k = i + 3;
+    while (isP(s[k + 1], '.') || isP(s[k + 1], '::')) k += 2;
+    if (isId(s[k])) aliases.set(s[i + 1].v, { target: isP(s[k + 1], '<') ? `~${s[k].v}` : s[k].v, from: k });
+  });
+  s.forEach((token, i) => {
+    if (token.t !== 'id') return;
+    const alias = !isP(s[i - 1], '.') && !isId(s[i - 1], 'using') && aliases.get(token.v);
+    if (alias && i > alias.from) return void (token.v = alias.target);
+    const homes = namespacesOf(token.v);
+    if (!homes) return;
+    let qualifier = '';
+    for (let k = i - 1; isP(s[k], '.') && isId(s[k - 1]); k -= 2) qualifier = s[k - 1].v + (qualifier && `.${qualifier}`);
+    const hidden = /^(UnityEngine|UnityEditor|Unity|TMPro)\b/.test(qualifier) ? !homes.includes(qualifier) : !qualifier && !homes.some((n) => reachable.has(n));
+    if (hidden) token.v = `~${token.v}`;
+  });
+}
+
 /** Collects the classes of one file with the types of their members. */
-export function outlineCSharp(text, target) {
+export function outlineCSharp(text, target, namespacesOf = () => null) {
   const { tokens: s, directives } = activeTokens(lexCSharp(text), target);
+  hideForeignNames(s, namespacesOf);
   const classes = [];
   const bodies = [];
   const usings = [];

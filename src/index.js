@@ -22,13 +22,13 @@ export function loadRules(engine) {
  * @param {{from?: string, to?: string, pack?: object, files?: Map<string, string>}} [options] `files` replaces the disk, for tests
  */
 export function checkProject(project, { from, to, pack = loadRules(project.engine), files } = {}) {
-  const read = (file) => (files ? files.get(file) : fs.readFileSync(path.join(project.root, file), 'utf8'));
+  const read = (file) => (files ? files.get(file) : fs.readFileSync(path.join(project.root, file), 'utf8')).replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
   const names = files ? [...files.keys()] : projectFiles(project);
   from ??= projectVersion(project);
   to ??= pack.latest;
-  const report = { engine: project.engine, root: project.root, from, to, latestReviewed: pack.latest, findings: [], unread: [], files: 0 };
+  const report = { engine: project.engine, root: project.root, from, to, oldest: pack.oldest, latest: pack.latest, findings: [], unread: [], files: 0 };
   if (!from || !parseVersion(from)) return { ...report, problem: 'no-version' };
-  if (compareVersions(from, pack.oldest) < 0) return { ...report, problem: 'too-old', oldest: pack.oldest };
+  if (project.engine === 'godot' && compareVersions(from, pack.oldest) < 0) return { ...report, problem: 'too-old' };
   if (compareVersions(from, to) >= 0) return { ...report, problem: 'nothing-to-do' };
 
   const active = pack.rules.map((rule) => ({ rule, ...stageBetween(rule, from, to) })).filter((r) => r.stage);
@@ -184,12 +184,13 @@ function collectUnity(names, read, to, report, extraTypes) {
   const outlines = [];
   for (const file of names.filter((f) => f.endsWith('.cs') && /^(Assets|Packages)\//.test(f))) {
     try {
-      outlines.push([file, outlineCSharp(read(file), to)]);
+      outlines.push([file, outlineCSharp(read(file), to, (name) => types.namespacesOf(name))]);
     } catch (error) {
       report.unread.push({ file, message: error.message });
     }
   }
-  for (const [, outline] of outlines) for (const cls of outline.classes) types.add(cls.name, cls.base === cls.name ? null : cls.base, cls.members);
+  // `class MonoBehaviour : UnityEngine.MonoBehaviour` stands in for the original, so the original stays.
+  for (const [, outline] of outlines) for (const cls of outline.classes) if (cls.base !== cls.name) types.add(cls.name, cls.base, cls.members);
   for (const [file, outline] of outlines) byFile.set(file, { facts: scanCSharp(outline, types), ignored: ignoresIn(outline.text) });
   for (const file of names) if (!byFile.has(file) && !/\.meta$/.test(file)) byFile.set(file, { facts: [{ kind: 'file', name: file, content: () => read(file), line: 1, text: file }] });
 

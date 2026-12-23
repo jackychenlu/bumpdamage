@@ -21,7 +21,7 @@ export function findProjects(root, depth = 4) {
 /** Reads the version a project was last opened with. */
 export function projectVersion(project) {
   if (project.engine === 'unity') return /m_EditorVersion:\s*(\S+)/.exec(fs.readFileSync(path.join(project.root, 'ProjectSettings', 'ProjectVersion.txt'), 'utf8'))?.[1] ?? null;
-  const text = fs.readFileSync(path.join(project.root, 'project.godot'), 'utf8');
+  const text = fs.readFileSync(path.join(project.root, 'project.godot'), 'utf8').replace(/\r/g, '');
   const listed = /config\/features\s*=\s*PackedStringArray\(([^)]*)\)/.exec(text)?.[1] ?? '';
   const version = [...listed.matchAll(/"(\d+\.\d+)"/g)].map((m) => m[1])[0];
   if (version) return version;

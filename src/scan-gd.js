@@ -57,7 +57,7 @@ export function outlineGDScript(text, path) {
       owner.members.set(name, isP(s[close + 1], '->') ? readType(s, close + 2).type : null);
       stack.push({ func: true, indent: st.indent, cls: owner });
     } else if (word === 'var' || word === 'const') {
-      const file = s.slice(i).some((t) => t.v === 'preload') && s.find((t) => t.t === 'str')?.v;
+      const file = s.slice(i).some((t) => t.v === 'preload') ? s.find((t) => t.t === 'str')?.v : null;
       if (word === 'const' && file?.endsWith('.gd')) main.aliases.set(name, file);
       const type = isP(s[i + 2], ':') ? readType(s, i + 3).type : null;
       owner.members.set(name, type);
@@ -258,6 +258,7 @@ export function scanGDScript(outline, world) {
       func = { locals: new Map() };
       scope.locals = func.locals;
       const open = s.findIndex((t) => isP(t, '('));
+      if (open < 0) continue;
       if (s[from + 1]?.t === 'id') {
         skip.add(from + 1);
         emit(s[from + 1], { kind: 'define', name: s[from + 1].v, owner: cls.key, returns: isP(s[closing(s, open) + 1], '->') });

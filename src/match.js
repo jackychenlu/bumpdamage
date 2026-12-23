@@ -39,7 +39,8 @@ export function matchFact(matcher, fact, types) {
       if (matcher.args && !(fact.args && argumentsMatch(fact.args, matcher.args))) return null;
       if (matcher.after && !new RegExp(matcher.after).test(fact.after)) return null;
       if (!fact.owner) return matcher.loose ? 'likely' : null;
-      if (!list(matcher.on).some((t) => types.isA(fact.owner, t))) return null;
+      if (!list(matcher.on).some((t) => types.isA(fact.owner, t))) return matcher.loose && types.isOpen(fact.owner) ? 'likely' : null;
+      if (matcher.notOn?.some((t) => types.isA(fact.owner, t))) return null;
       return fact.sure ? 'sure' : 'likely';
     }
     case 'define':

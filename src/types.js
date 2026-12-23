@@ -17,6 +17,12 @@ export class Types {
   constructor(engine, extra = {}) {
     this.engine = { ...engineTypes(engine).classes, ...extra };
     this.project = new Map();
+    this.namespaces = engineTypes(engine).namespaces;
+  }
+
+  /** Namespaces that hold an engine class of this name, or null when the name is not taken. */
+  namespacesOf(name) {
+    return Object.hasOwn(this.engine, name) ? (this.engine[name].in?.map((i) => this.namespaces[i]) ?? null) : null;
   }
 
   /** Adds a project class. The same name used twice means that nobody can tell which one is meant. */
@@ -35,44 +41,40 @@ export class Types {
     return !this.project.has(name) && Object.hasOwn(this.engine, name);
   }
 
-  /** The type and its ancestors, project classes first. */
+  /** The type and its ancestors, project classes first, each with where it was found. */
   *chain(type) {
-    for (let t = type, i = 0; t && i < 40; i++) {
-      yield t;
-      t = this.project.has(t) ? this.project.get(t).base : this.engine[t]?.base;
+    // Once the chain is inside the engine it stays there, even if the project has its own class called Component.
+    for (let name = type, own = true, i = 0; name && i < 40; i++) {
+      own &&= this.project.has(name);
+      const found = own ? this.project.get(name) : this.engine[name];
+      yield { name, own, found };
+      name = found?.base;
     }
   }
 
-  isA(type, wanted) {
-    for (const t of this.chain(type)) if (t === wanted) return !this.isProject(t);
+  /** True when a class builds on something from a package or a DLL that nobody here has read. */
+  isOpen(type) {
+    for (const { found } of this.chain(type)) if (!found) return true;
     return false;
   }
 
-  /** First engine class that a project class builds on. */
-  engineBase(type) {
-    for (const t of this.chain(type)) if (this.isEngine(t)) return t;
-    return null;
+  /** `wanted` is always the name of an engine class. */
+  isA(type, wanted) {
+    for (const { name, own } of this.chain(type)) if (!own && name === wanted) return true;
+    return false;
   }
 
   /** @returns {{type: string | null, project: boolean} | null} null when no such member is known */
   member(type, name) {
-    for (const t of this.chain(type)) {
-      if (this.project.has(t)) {
-        const { members } = this.project.get(t);
-        if (members.has(name)) return { type: members.get(name), project: true };
-      } else {
-        const found = this.engine[t]?.members?.[name];
-        if (found) return { type: found, project: false };
-      }
+    for (const { own, found } of this.chain(type)) {
+      if (own && found.members.has(name)) return { type: found.members.get(name), project: true };
+      if (!own && found?.members?.[name]) return { type: found.members[name], project: false };
     }
     return null;
   }
 
   callback(type, name) {
-    for (const t of this.chain(type)) {
-      const found = this.engine[t]?.callbacks?.[name];
-      if (found && !this.isProject(t)) return found;
-    }
+    for (const { own, found } of this.chain(type)) if (!own && found?.callbacks?.[name]) return found.callbacks[name];
     return null;
   }
 }
