@@ -1523,6 +1523,12 @@
       "id": "glow-defaults",
       "title": "Glow gets brighter and softer",
       "changed": "4.6",
+      "unless": [
+        {
+          "setting": "rendering/renderer/rendering_method",
+          "matches": "gl_compatibility"
+        }
+      ],
       "match": [
         {
           "object": "Environment",
@@ -1585,9 +1591,67 @@
       }
     },
     {
+      "id": "glow-intensity-compatibility",
+      "title": "Glow gets dimmer in the Compatibility renderer",
+      "changed": "4.6",
+      "when": [
+        {
+          "setting": "rendering/renderer/rendering_method",
+          "matches": "gl_compatibility"
+        }
+      ],
+      "match": [
+        {
+          "object": "Environment",
+          "has": {
+            "glow_enabled": "^true$"
+          },
+          "lacks": [
+            "glow_intensity"
+          ]
+        }
+      ],
+      "fix": "The default glow_intensity went from 0.8 to 0.3. Set `glow_intensity = 0.8` to keep the look.",
+      "sources": [
+        {
+          "title": "Upgrading to Godot 4.6",
+          "url": "https://docs.godotengine.org/en/stable/tutorials/migrating/upgrading_to_godot_4.6.html"
+        }
+      ],
+      "evidence": [
+        {
+          "class": "Environment",
+          "default": [
+            "glow_intensity",
+            "0.8",
+            "0.3"
+          ]
+        }
+      ],
+      "tests": {
+        "hit": [
+          {
+            "project.godot": "config_version=5\n[rendering]\nrenderer/rendering_method=\"gl_compatibility\"\n",
+            "a.tres": "[gd_resource type=\"Environment\" format=3]\n\n[resource]\nglow_enabled = true\n"
+          }
+        ],
+        "miss": [
+          {
+            "a.tres": "[gd_resource type=\"Environment\" format=3]\n\n[resource]\nglow_enabled = true\n"
+          }
+        ]
+      }
+    },
+    {
       "id": "ssr-depth-tolerance",
       "title": "Screen-space reflections accept a larger depth difference",
       "changed": "4.6",
+      "unless": [
+        {
+          "setting": "rendering/renderer/rendering_method",
+          "matches": "mobile|gl_compatibility"
+        }
+      ],
       "match": [
         {
           "object": "Environment",
@@ -1995,7 +2059,7 @@
           "matches": "\"alt_pressed\":true[^)]*\"(physical_)?keycode\":4194309"
         }
       ],
-      "fix": "Remove your own handling of Alt+Enter, or turn off display/window/size/enable_toggle_fullscreen_shortcut. Both at once cancel each other out.",
+      "fix": "Your action on Alt+Enter still runs as well, so two fullscreen toggles cancel each other out. Remove yours, or turn off display/window/size/enable_toggle_fullscreen_shortcut.",
       "sources": [
         {
           "title": "Upgrading to Godot 4.8",

@@ -144,6 +144,25 @@ function readType(s, i) {
   return { type, next };
 }
 
+/** Types declared inside another type. `enum Transform` in a RuleTile takes the name in that file and nowhere else. */
+function nestedTypes(s) {
+  const names = new Set();
+  const braces = [];
+  let opens = false;
+  s.forEach((token, i) => {
+    if (/^(class|struct|interface|enum)$/.test(token.v) && token.t === 'id' && isId(s[i + 1]) && !isP(s[i - 1], ':') && !isP(s[i - 1], ',')) {
+      // class UxmlFactory : UxmlFactory<Dial> means the original by the second name.
+      if (braces.includes(true) && !(isP(s[i + 2], ':') && isId(s[i + 3], s[i + 1].v))) names.add(s[i + 1].v);
+      opens = true;
+    } else if (isP(token, ';')) opens = false;
+    else if (isP(token, '{')) {
+      braces.push(opens);
+      opens = false;
+    } else if (isP(token, '}')) braces.pop();
+  });
+  return names;
+}
+
 /**
  * `Image` is a UI Toolkit class only where its namespace is in reach. Elsewhere it is somebody else's class,
  * for example the one of uGUI, so it gets another name and matches nothing.
@@ -166,8 +185,10 @@ function hideForeignNames(s, namespacesOf) {
     while (isP(s[k + 1], '.') || isP(s[k + 1], '::')) k += 2;
     if (isId(s[k]) && !aliases.has(s[i + 1].v)) aliases.set(s[i + 1].v, { target: isP(s[k + 1], '<') ? `~${s[k].v}` : s[k].v, from: k });
   });
+  const nested = nestedTypes(s);
   s.forEach((token, i) => {
     if (token.t !== 'id') return;
+    if (nested.has(token.v) && !isP(s[i - 1], '.') && namespacesOf(token.v)) return void (token.v = `~${token.v}`);
     const alias = !isP(s[i - 1], '.') && !isId(s[i - 1], 'using') && aliases.get(token.v);
     if (alias && i > alias.from) return void (token.v = alias.target);
     const homes = namespacesOf(token.v);

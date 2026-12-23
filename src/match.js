@@ -64,6 +64,8 @@ export function matchFact(matcher, fact, types) {
     }
     case 'object': {
       if (matcher.object === undefined || !fact.type || !list(matcher.object).some((t) => types.isA(fact.type, t))) return null;
+      // A rule that only asks for the class is about where the object is made, not about every scene that uses it.
+      if (fact.partial && !matcher.has && !matcher.lacks) return null;
       const value = (name) => fact.props.get(name)?.value;
       if (Object.entries(matcher.has ?? {}).some(([name, want]) => value(name) === undefined || (want !== true && !new RegExp(want).test(value(name))))) return null;
       // An instance of another scene only stores what differs, so a missing value says nothing.

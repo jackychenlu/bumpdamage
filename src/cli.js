@@ -125,7 +125,7 @@ export function run(argv, { write = console.log, writeError = console.error, cwd
         printReport(r, r.root === '.' ? path.basename(cwd) : r.root, values.all, write);
       });
     }
-    if (reports.some((r) => r.findings.some((f) => f.stage === 'breaks' || (values.strict && f.stage === 'changes')))) return 1;
+    if (reports.some((r) => r.findings.some((f) => (f.stage === 'breaks' && !f.automatic) || (values.strict && f.stage === 'changes')))) return 1;
     return reports.some((r) => r.unread.length || ['no-version', 'too-old'].includes(r.problem)) ? 2 : 0;
   } catch (error) {
     if (!(error instanceof UsageError)) throw error;

@@ -44,7 +44,7 @@ export function checkProject(project, { from, to, pack = loadRules(project.engin
     if (rule.unless?.some(anywhere)) continue;
     const push = (file, place, confidence) => {
       if (report.findings.some((f) => f.rule === rule.id && f.file === file && f.line === place.line)) return;
-      report.findings.push({ rule: rule.id, stage: rule.stage ?? stage, since, removed, title: rule.title, fix: rule.fix, automatic: rule.automatic ?? false, source: rule.sources[0].url, file, line: place.line, column: place.column ?? 1, text: place.text ?? '', confidence });
+      report.findings.push({ rule: rule.id, stage, since, removed, title: rule.title, fix: rule.fix, automatic: rule.automatic ?? false, source: rule.sources[0].url, file, line: place.line, column: place.column ?? 1, text: place.text ?? '', confidence });
     };
     for (const matcher of rule.match) {
       if (matcher.setting) {
