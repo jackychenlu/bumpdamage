@@ -83,10 +83,10 @@ Godot 4.0 到 4.8 有 47 條規則，Unity 2020.3 到 6.7（6000.7）有 38 條�
 
 ## 還沒驗證的部分
 
-- **在引擎裡執行：**完全沒有在 Godot 或 Unity 裡跑過。96 個版本號裡有 85 個，是用程式比對改動前後兩版的引擎原始碼，確認改動真的在那一版發生。
-- **只對照過文件：**另外 11 個版本號只有 Unity 官方指南可以依據，因為那部分沒有公開，或在 C# 原始碼裡看不到。這些規則是 `cinemachine-3`、`gradle-templates`（4 個版本）、`force-with-acceleration`、`urp-after-rendering`、`bundled-system-dlls`、`diagnostics-on`、`ios-minimum`，還有 `urp-render-pass` 在 6.3 的那一步。
-- **在真實程式碼上：**有 26 條 Godot 規則和 13 條 Unity 規則，在 534 個測試專案裡一次都沒出現過，只用我們自己寫的小範例測過。[清單在這裡](docs/measurements.md#rules-that-never-found-anything)（英文）。
-- **其他作業系統：**只在 Linux 上跑過。
+- **在引擎裡執行**：完全沒有在 Godot 或 Unity 裡跑過。96 個版本號裡有 85 個，是用程式比對改動前後兩版的引擎原始碼，確認改動真的在那一版發生。
+- **只對照過文件**：另外 11 個版本號只有 Unity 官方指南可以依據，因為那部分沒有公開，或在 C# 原始碼裡看不到。這些規則是 `cinemachine-3`、`gradle-templates`（4 個版本）、`force-with-acceleration`、`urp-after-rendering`、`bundled-system-dlls`、`diagnostics-on`、`ios-minimum`，還有 `urp-render-pass` 在 6.3 的那一步。
+- **在真實程式碼上**：有 26 條 Godot 規則和 13 條 Unity 規則，在 534 個測試專案裡一次都沒出現過，只用我們自己寫的小範例測過。[清單在這裡](docs/measurements.md#rules-that-never-found-anything)（英文）。
+- **其他作業系統**：只在 Linux 上跑過。
 
 ## 做不到的事
 
@@ -111,4 +111,4 @@ Godot 4.0 到 4.8 有 47 條規則，Unity 2020.3 到 6.7（6000.7）有 38 條�
 
 ## 授權
 
-[MIT](LICENSE)。和 Godot Foundation、Unity Technologies 沒有關係。
+[MIT](LICENSE)。`data/` 裡只有類別和成員的名稱，由 Godot 的類別參考文件和 Unity 公開的 C# 原始碼產生，不含程式碼或文件內文。和 Godot Foundation、Unity Technologies 沒有關係。

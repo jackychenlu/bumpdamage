@@ -111,4 +111,4 @@ Rules are JSON: which versions, what to look for, what to do, a source, and exam
 
 ## License
 
-[MIT](LICENSE). Not affiliated with the Godot Foundation or Unity Technologies.
+[MIT](LICENSE). The files in `data/` list names of classes and members, generated from the class reference of Godot and the public C# source of Unity. They hold no code and no documentation text. Not affiliated with the Godot Foundation or Unity Technologies.
