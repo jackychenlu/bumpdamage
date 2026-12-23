@@ -9,7 +9,7 @@
   "files": ["bin", "src", "rules", "data", "schema"],
   "engines": { "node": ">=20" },
   "scripts": {
-    "test": "node --test test/*.test.js",
+    "test": "node --test",
     "verify-rules": "node scripts/verify-rules.mjs",
     "example": "node bin/bumpdamage.js examples"
   },
