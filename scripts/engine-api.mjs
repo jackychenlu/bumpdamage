@@ -123,7 +123,11 @@ export function readDeclarations(text, api = {}) {
     if (['class', 'struct', 'interface', 'enum', 'record'].includes(word)) {
       const name = (owner ? `${owner}.` : '') + t[++i].v;
       let base = null;
-      for (i++; i < t.length && !is('{') && !is(';'); i++) if (base === null && is(':')) base = t[i + 1]?.v;
+      for (i++; i < t.length && !is('{') && !is(';'); i++) if (base === null && is(':')) {
+        let k = i + 1;
+        while (t[k + 1]?.v === '.' && t[k + 2]?.t === 'id') k += 2;
+        base = t[k]?.v;
+      }
       if (visible) add(name, { kind: word, base, ns, ...note });
       if (is(';')) return void i++;
       i++;
