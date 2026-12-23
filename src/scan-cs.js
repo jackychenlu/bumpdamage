@@ -164,7 +164,7 @@ function hideForeignNames(s, namespacesOf) {
     if (!isId(token, 'using') || !isId(s[i + 1]) || !isP(s[i + 2], '=')) return;
     let k = i + 3;
     while (isP(s[k + 1], '.') || isP(s[k + 1], '::')) k += 2;
-    if (isId(s[k])) aliases.set(s[i + 1].v, { target: isP(s[k + 1], '<') ? `~${s[k].v}` : s[k].v, from: k });
+    if (isId(s[k]) && !aliases.has(s[i + 1].v)) aliases.set(s[i + 1].v, { target: isP(s[k + 1], '<') ? `~${s[k].v}` : s[k].v, from: k });
   });
   s.forEach((token, i) => {
     if (token.t !== 'id') return;
