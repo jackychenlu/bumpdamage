@@ -8,7 +8,7 @@ export function parseResource(text) {
   const sections = [];
   let current = null;
   for (let i = 0; i < lines.length; i++) {
-    const head = /^\[(\w+)(.*)$/.exec(lines[i]);
+    const head = /^\[([\w.-]+)(.*)$/.exec(lines[i]);
     if (head) {
       let rest = head[2];
       const line = i + 1;

@@ -12,7 +12,7 @@ export const CACHE = process.env.BUMPDAMAGE_CACHE ?? fileURLToPath(new URL('../.
 export const RELEASES = {
   godot: Object.fromEntries(['4.0', '4.1', '4.2', '4.3', '4.4', '4.5', '4.6', '4.7', '4.8'].map((v) => [v, `${v}-stable`])),
   unity: Object.fromEntries(
-    ['2020.3.49f1', '2021.3.58f1', '2022.1.25f1', '2022.2.23f1', '2022.3.76f1', '2023.1.22f1', '2023.2.22f1', '6000.0.87f1', '6000.1.17f1', '6000.2.15f1', '6000.3.31f1', '6000.4.12f1', '6000.5.11f1', '6000.6.12f1', '6000.7.1f1'].map((v) => [v.split('.').slice(0, 2).join('.'), v]),
+    ['2020.3.49f1', '2021.1.29f1', '2021.2.20f1', '2021.3.58f1', '2022.1.25f1', '2022.2.23f1', '2022.3.76f1', '2023.1.22f1', '2023.2.22f1', '6000.0.87f1', '6000.1.17f1', '6000.2.15f1', '6000.3.31f1', '6000.4.12f1', '6000.5.11f1', '6000.6.12f1', '6000.7.1f1'].map((v) => [v.split('.').slice(0, 2).join('.'), v]),
   ),
 };
 const REPOS = { godot: 'https://github.com/godotengine/godot', unity: 'https://github.com/Unity-Technologies/UnityCsReference' };

@@ -190,10 +190,10 @@ export function outlineCSharp(text, target) {
           else if (isP(s[k], ':') && !bases.length) {
             after = true;
             const type = readType(s, k + 1);
-            if (type) bases.push(type.type);
+            if (type) bases.push({ name: type.type, generic: isP(s[type.next - 1], '>') });
           } else if (after && isP(s[k], ',')) {
             const type = readType(s, k + 1);
-            if (type) bases.push(type.type);
+            if (type) bases.push({ name: type.type, generic: isP(s[type.next - 1], '>') });
           }
         }
         if (isP(s[k], ';')) {
@@ -201,7 +201,7 @@ export function outlineCSharp(text, target) {
           continue;
         }
         const close = closing(s, k);
-        const inner = { name, token: s[i + 1], base: word === 'enum' ? null : (bases[0] ?? null), bases, members: new Map(), attributes };
+        const inner = { name, token: s[i + 1], base: word === 'enum' ? null : (bases[0]?.name ?? null), bases, members: new Map(), attributes };
         classes.push(inner);
         if (word !== 'enum') members(inner, k + 1, close);
         i = close + 1;
@@ -289,7 +289,7 @@ export function scanCSharp(outline, types) {
   for (const { token, name } of outline.usings) emit(token, { kind: 'using', name });
   for (const { token, condition } of outline.directives) for (const name of new Set(condition.match(/[A-Za-z_]\w*/g) ?? [])) emit(token, { kind: 'symbol', name });
   for (const cls of outline.classes) {
-    for (const base of cls.bases) emit(cls.token, { kind: 'extends', name: base });
+    for (const { name, generic } of cls.bases) emit(cls.token, { kind: 'extends', name, generic });
     for (const a of cls.attributes) emit(a, { kind: 'attribute', name: a.v.replace(/Attribute$/, ''), target: 'type' });
   }
   const known = (name) => types.isProject(name) || types.isEngine(name);
@@ -464,7 +464,10 @@ export function scanCSharp(outline, types) {
             }
           }
           if (known(token.v) && !isP(s[next], '(') || isId(s[i - 1], 'new') || typePosition(i)) {
-            if (tell && !types.isProject(token.v)) emit(token, { kind: 'type', name: token.v });
+            if (tell && !types.isProject(token.v)) {
+              const value = isId(s[i - 1], 'new') && isP(s[next], '(') ? s[next + 1] : null;
+              emit(token, { kind: 'type', name: token.v, generic: isP(s[next], '<'), madeFrom: value?.t === 'str' ? `"${value.v}` : (value?.v ?? '') });
+            }
             type = known(token.v) ? token.v : null;
             if (isId(s[i - 1], 'new') && isP(s[next], '(')) next = closing(s, next) + 1;
           } else type = step(token, cls.name);
@@ -475,7 +478,7 @@ export function scanCSharp(outline, types) {
         else if ((isP(s[next], '.') || isP(s[next], '?.')) && isId(s[next + 1])) {
           const token = s[next + 1];
           next += 2;
-          const nested = type && types.isEngine(type) && !types.member(type, token.v) && types.isEngine(`${type}.${token.v}`);
+          const nested = type && types.isEngine(`${type}.${token.v}`);
           type = nested ? `${type}.${token.v}` : step(token, type);
         } else if (isP(s[next], '[')) {
           next = closing(s, next) + 1;

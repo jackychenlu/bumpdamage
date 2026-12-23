@@ -14,8 +14,8 @@ export function engineTypes(engine) {
  * the type `null` exists, but nothing is known about it. A type ending in `[]` is a list of that type.
  */
 export class Types {
-  constructor(engine) {
-    this.engine = engineTypes(engine).classes;
+  constructor(engine, extra = {}) {
+    this.engine = { ...engineTypes(engine).classes, ...extra };
     this.project = new Map();
   }
 

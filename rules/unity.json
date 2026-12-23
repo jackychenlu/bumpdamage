@@ -1,0 +1,1522 @@
+{
+  "$schema": "../schema/rules.schema.json",
+  "engine": "unity",
+  "oldest": "2020.3",
+  "latest": "6000.7",
+  "types": {
+    "ScriptableRenderPass": {},
+    "ScriptableRendererFeature": {
+      "base": "ScriptableObject"
+    },
+    "RenderPassEvent": {},
+    "TouchScreenKeyboard.Android": {}
+  },
+  "rules": [
+    {
+      "id": "terrain-tools-namespace",
+      "title": "UnityEngine.Experimental.TerrainAPI moved",
+      "removed": "2021.2",
+      "match": [
+        {
+          "using": [
+            "UnityEngine.Experimental.TerrainAPI",
+            "UnityEditor.Experimental.TerrainAPI"
+          ]
+        }
+      ],
+      "fix": "Write UnityEngine.TerrainTools, or UnityEditor.TerrainTools in editor code. TerrainUtility is now in UnityEngine.TerrainUtils.",
+      "sources": [
+        {
+          "title": "Upgrade to Unity 2021 LTS",
+          "url": "https://docs.unity.com/en-us/engine/6000.7/manual/upgrade-guides/upgrade-guide2021lts"
+        }
+      ],
+      "evidence": [
+        {
+          "namespace": "UnityEngine.Experimental.TerrainAPI"
+        }
+      ],
+      "tests": {
+        "hit": [
+          "using UnityEngine.Experimental.TerrainAPI;\nclass A {}"
+        ],
+        "miss": [
+          "using UnityEngine.TerrainTools;\nclass A {}"
+        ]
+      }
+    },
+    {
+      "id": "asset-bundle-builder",
+      "title": "The old BuildPipeline.BuildAssetBundle calls stop compiling",
+      "removed": "2023.2",
+      "match": [
+        {
+          "member": [
+            "BuildAssetBundle",
+            "BuildAssetBundleExplicitAssetNames",
+            "BuildStreamedSceneAssetBundle",
+            "PushAssetDependencies",
+            "PopAssetDependencies"
+          ],
+          "on": "BuildPipeline"
+        }
+      ],
+      "fix": "Use BuildPipeline.BuildAssetBundles, or the Scriptable Build Pipeline package.",
+      "sources": [
+        {
+          "title": "Unity C# reference source, 2023.2.22f1",
+          "url": "https://github.com/Unity-Technologies/UnityCsReference/blob/2023.2.22f1/Editor/Mono/BuildPipeline.bindings.cs"
+        }
+      ],
+      "evidence": [
+        {
+          "api": "BuildPipeline.BuildAssetBundle"
+        },
+        {
+          "api": "BuildPipeline.PushAssetDependencies"
+        }
+      ],
+      "tests": {
+        "hit": [
+          "using UnityEditor;\nclass A { void F(UnityEngine.Object o) { BuildPipeline.BuildAssetBundle(o, null, \"a\", BuildAssetBundleOptions.None, BuildTarget.iOS); } }"
+        ],
+        "miss": [
+          "using UnityEditor;\nclass A { void F() { BuildPipeline.BuildAssetBundles(\"a\", BuildAssetBundleOptions.None, BuildTarget.iOS); } }"
+        ]
+      }
+    },
+    {
+      "id": "keystore-passwords",
+      "title": "PlayerSettings.keystorePass moved to PlayerSettings.Android",
+      "removed": "2023.2",
+      "automatic": true,
+      "match": [
+        {
+          "member": [
+            "keystorePass",
+            "keyaliasPass"
+          ],
+          "on": "PlayerSettings"
+        }
+      ],
+      "fix": "Write PlayerSettings.Android.keystorePass and PlayerSettings.Android.keyaliasPass. Check your build script, because it often runs where nobody sees the updater.",
+      "sources": [
+        {
+          "title": "Unity C# reference source, 2023.2.22f1",
+          "url": "https://github.com/Unity-Technologies/UnityCsReference/blob/2023.2.22f1/Editor/Mono/PlayerSettings.bindings.cs"
+        }
+      ],
+      "evidence": [
+        {
+          "api": "PlayerSettings.keystorePass"
+        },
+        {
+          "api": "PlayerSettings.keyaliasPass"
+        }
+      ],
+      "tests": {
+        "hit": [
+          "using UnityEditor;\nclass A { void F() { PlayerSettings.keystorePass = \"\"; } }"
+        ],
+        "miss": [
+          "using UnityEditor;\nclass A { void F() { PlayerSettings.Android.keystorePass = \"\"; } }"
+        ]
+      }
+    },
+    {
+      "id": "physics-material",
+      "title": "PhysicMaterial is now PhysicsMaterial",
+      "removed": "6000.0",
+      "automatic": true,
+      "match": [
+        {
+          "type": [
+            "PhysicMaterial",
+            "PhysicMaterialCombine"
+          ]
+        }
+      ],
+      "fix": "Write PhysicsMaterial and PhysicsMaterialCombine.",
+      "sources": [
+        {
+          "title": "Unity C# reference source, 6000.0.87f1",
+          "url": "https://github.com/Unity-Technologies/UnityCsReference/blob/6000.0.87f1/Modules/Physics/ScriptBindings/PhysicsMaterial.bindings.cs"
+        }
+      ],
+      "evidence": [
+        {
+          "api": "PhysicMaterial"
+        }
+      ],
+      "tests": {
+        "hit": [
+          "using UnityEngine;\npublic class Main : MonoBehaviour {\npublic PhysicMaterial ice;\n}"
+        ],
+        "miss": [
+          "using UnityEngine;\npublic class Main : MonoBehaviour {\npublic PhysicsMaterial ice;\n}"
+        ]
+      }
+    },
+    {
+      "id": "material-from-text",
+      "title": "new Material(string) no longer compiles",
+      "removed": "6000.2",
+      "match": [
+        {
+          "type": "Material",
+          "madeFrom": "^(\"|\\$|@)"
+        }
+      ],
+      "fix": "Put the shader in a .shader file and use new Material(Shader.Find(...)).",
+      "sources": [
+        {
+          "title": "Unity C# reference source, 6000.2.15f1",
+          "url": "https://github.com/Unity-Technologies/UnityCsReference/blob/6000.2.15f1/Runtime/Export/Shaders/Shader.bindings.cs"
+        }
+      ],
+      "evidence": [
+        {
+          "api": "Material.Material",
+          "params": "string"
+        }
+      ],
+      "tests": {
+        "hit": [
+          "using UnityEngine;\npublic class Main : MonoBehaviour {\nvoid F() { var m = new Material(\"Shader \\\"X\\\" {}\"); }\n}"
+        ],
+        "miss": [
+          "using UnityEngine;\npublic class Main : MonoBehaviour {\nvoid F() { var m = new Material(Shader.Find(\"X\")); }\n}"
+        ]
+      }
+    },
+    {
+      "id": "serialize-field-target",
+      "title": "[SerializeField] is only allowed on fields",
+      "removed": "6000.3",
+      "match": [
+        {
+          "attribute": "SerializeField",
+          "target": [
+            "property",
+            "method",
+            "type"
+          ]
+        }
+      ],
+      "fix": "Write [field: SerializeField] on an automatic property, and remove it everywhere else. Before, it did nothing there.",
+      "sources": [
+        {
+          "title": "Upgrade to Unity 6.3",
+          "url": "https://docs.unity.com/en-us/engine/6000.7/manual/upgrade-guides/upgrade-guide-unity63"
+        }
+      ],
+      "evidence": [
+        {
+          "file": "Runtime/Export/Serialization/Serialization.cs",
+          "anywhere": "class SerializeField",
+          "new": "AttributeUsage\\(AttributeTargets\\.Field\\)"
+        }
+      ],
+      "tests": {
+        "hit": [
+          "using UnityEngine;\npublic class Main : MonoBehaviour {\n[SerializeField] public int Lives { get; set; }\n}"
+        ],
+        "miss": [
+          "using UnityEngine;\npublic class Main : MonoBehaviour {\n[field: SerializeField] public int Lives { get; set; }\n[SerializeField] int coins;\n}"
+        ]
+      }
+    },
+    {
+      "id": "urp-render-pass",
+      "title": "URP render passes without the render graph are gone",
+      "deprecated": "6000.0",
+      "changed": "6000.3",
+      "removed": "6000.4",
+      "docsOnly": [
+        "changed"
+      ],
+      "match": [
+        {
+          "define": [
+            "Execute",
+            "OnCameraSetup",
+            "Configure"
+          ],
+          "on": "ScriptableRenderPass"
+        }
+      ],
+      "fix": "Implement RecordRenderGraph instead of Execute, OnCameraSetup and Configure. In 6.3 a pass that only has Execute already draws nothing.",
+      "sources": [
+        {
+          "title": "Upgrade to Unity 6.3",
+          "url": "https://docs.unity.com/en-us/engine/6000.7/manual/upgrade-guides/upgrade-guide-unity63"
+        },
+        {
+          "title": "URP source, 6000.4",
+          "url": "https://github.com/Unity-Technologies/Graphics/blob/6000.4/staging/Packages/com.unity.render-pipelines.universal/Runtime/Passes/ScriptableRenderPass.cs"
+        }
+      ],
+      "evidence": [
+        {
+          "urp": "Passes/ScriptableRenderPass.cs",
+          "member": "Execute"
+        }
+      ],
+      "tests": {
+        "hit": [
+          "using UnityEngine.Rendering.Universal;\nclass P : ScriptableRenderPass { public override void Execute(ScriptableRenderContext c, ref RenderingData d) {} }"
+        ],
+        "miss": [
+          "using UnityEngine.Rendering.Universal;\nclass P : ScriptableRenderPass { public override void RecordRenderGraph(RenderGraph g, ContextContainer d) {} }"
+        ]
+      }
+    },
+    {
+      "id": "urp-setup-render-passes",
+      "title": "ScriptableRendererFeature.SetupRenderPasses is gone",
+      "deprecated": "6000.2",
+      "removed": "6000.4",
+      "match": [
+        {
+          "define": "SetupRenderPasses",
+          "on": "ScriptableRendererFeature"
+        }
+      ],
+      "fix": "Do the work in AddRenderPasses or in the RecordRenderGraph method of the pass.",
+      "sources": [
+        {
+          "title": "Upgrade to Unity 6.2",
+          "url": "https://docs.unity.com/en-us/engine/6000.7/manual/upgrade-guides/upgrade-guide-unity62"
+        },
+        {
+          "title": "URP source, 6000.4",
+          "url": "https://github.com/Unity-Technologies/Graphics/blob/6000.4/staging/Packages/com.unity.render-pipelines.universal/Runtime/ScriptableRendererFeature.cs"
+        }
+      ],
+      "evidence": [
+        {
+          "urp": "ScriptableRendererFeature.cs",
+          "member": "SetupRenderPasses"
+        }
+      ],
+      "tests": {
+        "hit": [
+          "using UnityEngine.Rendering.Universal;\nclass P : ScriptableRendererFeature { public override void SetupRenderPasses(ScriptableRenderer r, in RenderingData d) {} }"
+        ],
+        "miss": [
+          "using UnityEngine.Rendering.Universal;\nclass P : ScriptableRendererFeature { public override void AddRenderPasses(ScriptableRenderer r, ref RenderingData d) {} }"
+        ]
+      }
+    },
+    {
+      "id": "instance-id",
+      "title": "GetInstanceID() no longer compiles",
+      "deprecated": "6000.4",
+      "removed": "6000.5",
+      "match": [
+        {
+          "member": "GetInstanceID",
+          "on": "Object"
+        }
+      ],
+      "fix": "Write GetEntityId() and store the result as EntityId. It has 8 bytes, so a cast to int gives wrong objects.",
+      "sources": [
+        {
+          "title": "Upgrade to Unity 6.5",
+          "url": "https://docs.unity.com/en-us/engine/6000.7/manual/upgrade-guides/upgrade-guide-unity65"
+        },
+        {
+          "title": "Unity C# reference source, 6000.5.11f1",
+          "url": "https://github.com/Unity-Technologies/UnityCsReference/blob/6000.5.11f1/Runtime/Export/Scripting/UnityEngineObject.bindings.cs"
+        }
+      ],
+      "evidence": [
+        {
+          "api": "Object.GetInstanceID"
+        }
+      ],
+      "tests": {
+        "hit": [
+          "using UnityEngine;\npublic class Main : MonoBehaviour {\nvoid F(GameObject g) { int id = g.GetInstanceID(); int own = GetInstanceID(); }\n}"
+        ],
+        "miss": [
+          "using UnityEngine;\npublic class Main : MonoBehaviour {\nint GetInstanceID(int a) { return a; }\nvoid F() { GetInstanceID(1); }\n}"
+        ]
+      }
+    },
+    {
+      "id": "instance-id-lookup",
+      "title": "Editor calls that take an instance number no longer compile",
+      "deprecated": "6000.3",
+      "removed": "6000.5",
+      "match": [
+        {
+          "member": "InstanceIDToObject",
+          "on": [
+            "EditorUtility",
+            "Resources"
+          ]
+        },
+        {
+          "member": [
+            "activeInstanceID",
+            "instanceIDs"
+          ],
+          "on": "Selection"
+        }
+      ],
+      "fix": "Use EditorUtility.EntityIdToObject, Resources.EntityIdToObject, Selection.activeEntityId and Selection.entityIds.",
+      "sources": [
+        {
+          "title": "Upgrade to Unity 6.5",
+          "url": "https://docs.unity.com/en-us/engine/6000.7/manual/upgrade-guides/upgrade-guide-unity65"
+        },
+        {
+          "title": "Unity C# reference source, 6000.5.11f1",
+          "url": "https://github.com/Unity-Technologies/UnityCsReference/blob/6000.5.11f1/Editor/Mono/EditorUtility.bindings.cs"
+        }
+      ],
+      "evidence": [
+        {
+          "api": "EditorUtility.InstanceIDToObject"
+        },
+        {
+          "api": "Resources.InstanceIDToObject"
+        },
+        {
+          "api": "Selection.activeInstanceID"
+        },
+        {
+          "api": "Selection.instanceIDs"
+        },
+        {
+          "exists": "EditorUtility.EntityIdToObject"
+        },
+        {
+          "exists": "Resources.EntityIdToObject"
+        },
+        {
+          "exists": "Selection.activeEntityId"
+        },
+        {
+          "exists": "Selection.entityIds"
+        }
+      ],
+      "tests": {
+        "hit": [
+          "using UnityEditor;\nclass A { void F(int id) { var o = EditorUtility.InstanceIDToObject(id); } }"
+        ],
+        "miss": [
+          "using UnityEditor;\nclass A { void F() { var o = Selection.activeObject; } }"
+        ]
+      }
+    },
+    {
+      "id": "hierarchy-window-callback",
+      "title": "EditorApplication.hierarchyWindowItemOnGUI no longer compiles",
+      "deprecated": "6000.4",
+      "removed": "6000.5",
+      "match": [
+        {
+          "member": [
+            "hierarchyWindowItemOnGUI",
+            "projectWindowItemInstanceOnGUI"
+          ],
+          "on": "EditorApplication"
+        }
+      ],
+      "fix": "Use hierarchyWindowItemByEntityIdOnGUI, which passes an EntityId.",
+      "sources": [
+        {
+          "title": "Unity C# reference source, 6000.5.11f1",
+          "url": "https://github.com/Unity-Technologies/UnityCsReference/blob/6000.5.11f1/Editor/Mono/EditorApplication.cs"
+        }
+      ],
+      "evidence": [
+        {
+          "api": "EditorApplication.hierarchyWindowItemOnGUI"
+        },
+        {
+          "exists": "EditorApplication.hierarchyWindowItemByEntityIdOnGUI"
+        }
+      ],
+      "tests": {
+        "hit": [
+          "using UnityEditor;\nclass A { static A() { EditorApplication.hierarchyWindowItemOnGUI += F; }\nstatic void F(int id, UnityEngine.Rect r) {} }"
+        ],
+        "miss": [
+          "using UnityEditor;\nclass A { static A() { EditorApplication.projectWindowItemOnGUI += F; }\nstatic void F(string id, UnityEngine.Rect r) {} }"
+        ]
+      }
+    },
+    {
+      "id": "game-object-active",
+      "title": "GameObject.active and SetActiveRecursively no longer compile",
+      "removed": "6000.5",
+      "match": [
+        {
+          "member": [
+            "active",
+            "SetActiveRecursively"
+          ],
+          "on": "GameObject"
+        }
+      ],
+      "fix": "Write SetActive(), activeSelf or activeInHierarchy.",
+      "sources": [
+        {
+          "title": "Unity C# reference source, 6000.5.11f1",
+          "url": "https://github.com/Unity-Technologies/UnityCsReference/blob/6000.5.11f1/Runtime/Export/Scripting/GameObject.bindings.cs"
+        }
+      ],
+      "evidence": [
+        {
+          "api": "GameObject.active"
+        },
+        {
+          "api": "GameObject.SetActiveRecursively"
+        }
+      ],
+      "tests": {
+        "hit": [
+          "using UnityEngine;\npublic class Main : MonoBehaviour {\nvoid F(GameObject g) { g.active = false; }\n}"
+        ],
+        "miss": [
+          "using UnityEngine;\npublic class Main : MonoBehaviour {\nbool active;\nvoid F(GameObject g) { g.SetActive(active); }\n}"
+        ]
+      }
+    },
+    {
+      "id": "model-importer-names",
+      "title": "Old ModelImporter properties no longer compile",
+      "removed": "6000.5",
+      "match": [
+        {
+          "member": [
+            "isFileScaleUsed",
+            "normalImportMode",
+            "optimizeMesh",
+            "resampleRotations",
+            "splitTangentsAcrossSeams",
+            "tangentImportMode"
+          ],
+          "on": "ModelImporter"
+        }
+      ],
+      "fix": "Write useFileScale, importNormals, optimizeMeshPolygons, resampleCurves and importTangents.",
+      "sources": [
+        {
+          "title": "Upgrade to Unity 6.5",
+          "url": "https://docs.unity.com/en-us/engine/6000.7/manual/upgrade-guides/upgrade-guide-unity65"
+        }
+      ],
+      "evidence": [
+        {
+          "api": "ModelImporter.optimizeMesh"
+        },
+        {
+          "api": "ModelImporter.normalImportMode"
+        }
+      ],
+      "tests": {
+        "hit": [
+          "using UnityEditor;\nclass A : AssetPostprocessor { void OnPreprocessModel() { var m = (ModelImporter)assetImporter; m.optimizeMesh = true; } }"
+        ],
+        "miss": [
+          "using UnityEditor;\nclass A : AssetPostprocessor { void OnPreprocessModel() { var m = (ModelImporter)assetImporter; m.optimizeMeshPolygons = true; } }"
+        ]
+      }
+    },
+    {
+      "id": "imgui-tree-view",
+      "title": "TreeView without a type parameter no longer compiles",
+      "deprecated": "6000.2",
+      "removed": "6000.5",
+      "whenFile": [
+        {
+          "using": "UnityEditor.IMGUI.Controls"
+        }
+      ],
+      "match": [
+        {
+          "type": [
+            "TreeView",
+            "TreeViewItem",
+            "TreeViewState"
+          ],
+          "generic": false
+        }
+      ],
+      "fix": "Write TreeView<int>, TreeViewItem<int> and TreeViewState<int> from UnityEditor.IMGUI.Controls.",
+      "sources": [
+        {
+          "title": "Unity C# reference source, 6000.5.11f1",
+          "url": "https://github.com/Unity-Technologies/UnityCsReference/blob/6000.5.11f1/Editor/Mono/GUI/TreeView/TreeViewControl/TreeViewControl.cs"
+        }
+      ],
+      "evidence": [
+        {
+          "api": "TreeViewItem"
+        },
+        {
+          "api": "TreeViewState"
+        }
+      ],
+      "tests": {
+        "hit": [
+          "using UnityEditor.IMGUI.Controls;\nclass T : TreeView { public T(TreeViewState s) : base(s) {} }"
+        ],
+        "miss": [
+          "using UnityEditor.IMGUI.Controls;\nclass T : TreeView<int> { public T(TreeViewState<int> s) : base(s) {} }",
+          "using UnityEngine.UIElements;\nclass T { TreeView v; }"
+        ]
+      }
+    },
+    {
+      "id": "uxml-factory",
+      "title": "UxmlFactory and UxmlTraits are gone",
+      "deprecated": "6000.0",
+      "removed": "6000.6",
+      "match": [
+        {
+          "type": [
+            "UxmlFactory",
+            "UxmlTraits",
+            "IUxmlFactory"
+          ]
+        }
+      ],
+      "fix": "Put [UxmlElement] on a partial class and [UxmlAttribute] on its properties.",
+      "sources": [
+        {
+          "title": "Upgrade to Unity 6.6",
+          "url": "https://docs.unity.com/en-us/engine/6000.7/manual/upgrade-guides/upgrade-guide-unity66"
+        }
+      ],
+      "evidence": [
+        {
+          "api": "UxmlFactory"
+        },
+        {
+          "api": "UxmlTraits"
+        }
+      ],
+      "tests": {
+        "hit": [
+          "using UnityEngine.UIElements;\nclass E : VisualElement { public new class UxmlFactory : UxmlFactory<E, UxmlTraits> {} }"
+        ],
+        "miss": [
+          "using UnityEngine.UIElements;\n[UxmlElement] partial class E : VisualElement { }"
+        ]
+      }
+    },
+    {
+      "id": "cinemachine-3",
+      "title": "Cinemachine 2 projects are moved to Cinemachine 3",
+      "removed": "6000.6",
+      "match": [
+        {
+          "package": "com.unity.cinemachine",
+          "below": "3.0"
+        }
+      ],
+      "fix": "The namespace, class names and data are different. Do that migration on its own first, or keep a local copy of Cinemachine 2.",
+      "sources": [
+        {
+          "title": "Upgrade to Unity 6.6",
+          "url": "https://docs.unity.com/en-us/engine/6000.7/manual/upgrade-guides/upgrade-guide-unity66"
+        }
+      ],
+      "evidence": "docs",
+      "tests": {
+        "hit": [
+          {
+            "Packages/manifest.json": "{\n \"dependencies\": {\n  \"com.unity.cinemachine\": \"2.9.7\"\n }\n}"
+          }
+        ],
+        "miss": [
+          {
+            "Packages/manifest.json": "{\n \"dependencies\": {\n  \"com.unity.cinemachine\": \"3.1.2\"\n }\n}"
+          }
+        ]
+      }
+    },
+    {
+      "id": "playable-delay",
+      "title": "Playable delays are gone",
+      "removed": "6000.7",
+      "match": [
+        {
+          "member": [
+            "SetDelay",
+            "GetDelay",
+            "IsDelayed"
+          ],
+          "on": [
+            "Playable",
+            "IPlayable",
+            "PlayableExtensions"
+          ]
+        },
+        {
+          "define": "OnBehaviourDelay",
+          "on": "PlayableBehaviour"
+        }
+      ],
+      "fix": "Write a PlayableBehaviour that waits, and put it above the playable. The upgrade guide has one to copy.",
+      "sources": [
+        {
+          "title": "Upgrade to Unity 6.7",
+          "url": "https://docs.unity.com/en-us/engine/6000.7/manual/upgrade-guides/upgrade-guide-unity67"
+        }
+      ],
+      "evidence": [
+        {
+          "api": "PlayableExtensions.SetDelay"
+        },
+        {
+          "api": "PlayableBehaviour.OnBehaviourDelay"
+        }
+      ],
+      "tests": {
+        "hit": [
+          "using UnityEngine.Playables;\nclass B : PlayableBehaviour { public override void OnBehaviourDelay(Playable p, FrameData d) {} }"
+        ],
+        "miss": [
+          "class B { void F(Tween t) { t.SetDelay(1f); } }"
+        ]
+      }
+    },
+    {
+      "id": "audio-arrays",
+      "title": "Audio calls that return a new array no longer compile",
+      "removed": "6000.7",
+      "match": [
+        {
+          "member": [
+            "GetSpectrumData",
+            "GetOutputData"
+          ],
+          "on": [
+            "AudioSource",
+            "AudioListener"
+          ],
+          "args": [
+            {
+              "index": 0,
+              "kind": "num"
+            }
+          ]
+        }
+      ],
+      "fix": "Pass your own float[] as the first argument.",
+      "sources": [
+        {
+          "title": "Upgrade to Unity 6.7",
+          "url": "https://docs.unity.com/en-us/engine/6000.7/manual/upgrade-guides/upgrade-guide-unity67"
+        }
+      ],
+      "evidence": [
+        {
+          "api": "AudioSource.GetSpectrumData",
+          "params": "numSamples"
+        },
+        {
+          "api": "AudioSource.GetOutputData",
+          "params": "numSamples"
+        }
+      ],
+      "tests": {
+        "hit": [
+          "using UnityEngine;\npublic class Main : MonoBehaviour {\npublic AudioSource a;\nvoid F() { var s = a.GetSpectrumData(1024, 0, FFTWindow.Hamming); }\n}"
+        ],
+        "miss": [
+          "using UnityEngine;\npublic class Main : MonoBehaviour {\npublic AudioSource a;\nfloat[] s = new float[1024];\nvoid F() { a.GetSpectrumData(s, 0, FFTWindow.Hamming); }\n}"
+        ]
+      }
+    },
+    {
+      "id": "audio-setup",
+      "title": "Old audio setup calls no longer compile",
+      "removed": "6000.7",
+      "match": [
+        {
+          "member": "Create",
+          "on": "AudioClip",
+          "args": [
+            {
+              "index": 4,
+              "kind": "bool"
+            },
+            {
+              "index": 5,
+              "kind": "bool"
+            }
+          ]
+        },
+        {
+          "member": "SetDSPBufferSize",
+          "on": "AudioSettings"
+        },
+        {
+          "member": "isReadyToPlay",
+          "on": "AudioClip"
+        }
+      ],
+      "fix": "AudioClip.Create has no 3D flag any more, use AudioSource.spatialBlend. For SetDSPBufferSize, change AudioSettings.GetConfiguration() and call Reset(). For isReadyToPlay, use loadState.",
+      "sources": [
+        {
+          "title": "Upgrade to Unity 6.7",
+          "url": "https://docs.unity.com/en-us/engine/6000.7/manual/upgrade-guides/upgrade-guide-unity67"
+        }
+      ],
+      "evidence": [
+        {
+          "api": "AudioClip.Create",
+          "params": "_3D"
+        },
+        {
+          "api": "AudioSettings.SetDSPBufferSize"
+        },
+        {
+          "api": "AudioClip.isReadyToPlay"
+        }
+      ],
+      "tests": {
+        "hit": [
+          "using UnityEngine;\npublic class Main : MonoBehaviour {\nvoid F() { var c = AudioClip.Create(\"a\", 1, 1, 44100, false, false); }\n}"
+        ],
+        "miss": [
+          "using UnityEngine;\npublic class Main : MonoBehaviour {\nvoid F() { var c = AudioClip.Create(\"a\", 1, 1, 44100, false); }\n}"
+        ]
+      }
+    },
+    {
+      "id": "screen-keyboard-touches",
+      "title": "Two Android keyboard switches no longer compile",
+      "removed": "6000.7",
+      "match": [
+        {
+          "member": [
+            "consumesOutsideTouches",
+            "closeKeyboardOnOutsideTap"
+          ],
+          "on": "TouchScreenKeyboard.Android"
+        }
+      ],
+      "fix": "Remove consumesOutsideTouches and closeKeyboardOnOutsideTap. Touches outside the keyboard always reach the game now.",
+      "sources": [
+        {
+          "title": "Upgrade to Unity 6.7",
+          "url": "https://docs.unity.com/en-us/engine/6000.7/manual/upgrade-guides/upgrade-guide-unity67"
+        }
+      ],
+      "evidence": [
+        {
+          "api": "TouchScreenKeyboard.Android.consumesOutsideTouches"
+        }
+      ],
+      "tests": {
+        "hit": [
+          "using UnityEngine;\npublic class Main : MonoBehaviour {\nvoid F() { TouchScreenKeyboard.Android.consumesOutsideTouches = false; }\n}"
+        ],
+        "miss": [
+          "using UnityEngine;\npublic class Main : MonoBehaviour {\nvoid F() { TouchScreenKeyboard.hideInput = true; }\n}"
+        ]
+      }
+    },
+    {
+      "id": "gradle-templates",
+      "title": "Your own Gradle templates are not updated",
+      "changed": [
+        "2022.2",
+        "6000.0",
+        "6000.1",
+        "6000.5"
+      ],
+      "match": [
+        {
+          "file": "^Assets/Plugins/Android/(\\w+Template|gradleTemplate|settingsTemplate)\\.(gradle|properties)$"
+        }
+      ],
+      "fix": "Unity ships newer Gradle and Android plugin versions, and only its own templates follow. Rename your files, let Unity create new ones and copy your lines over.",
+      "sources": [
+        {
+          "title": "Upgrade to Unity 6.0",
+          "url": "https://docs.unity.com/en-us/engine/6000.7/manual/upgrade-guides/upgrade-guide-unity6"
+        }
+      ],
+      "evidence": "docs",
+      "tests": {
+        "hit": [
+          {
+            "Assets/Plugins/Android/mainTemplate.gradle": "x"
+          }
+        ],
+        "miss": [
+          {
+            "Assets/Plugins/Android/proguard-user.txt": "x"
+          }
+        ]
+      }
+    },
+    {
+      "id": "force-with-acceleration",
+      "title": "AddExplosionForce and AddForceAtPosition turn bodies differently",
+      "changed": "6000.0",
+      "match": [
+        {
+          "member": "AddForceAtPosition",
+          "on": "Rigidbody",
+          "args": [
+            {
+              "index": 2,
+              "matches": "ForceMode\\.(Acceleration|VelocityChange)$"
+            }
+          ]
+        },
+        {
+          "member": "AddExplosionForce",
+          "on": "Rigidbody",
+          "args": [
+            {
+              "index": 4,
+              "matches": "ForceMode\\.(Acceleration|VelocityChange)$"
+            }
+          ]
+        }
+      ],
+      "fix": "With ForceMode.Acceleration or VelocityChange the inertia tensor now counts for the rotation. To get the old spin, multiply by body.mass and use Force or Impulse.",
+      "sources": [
+        {
+          "title": "Upgrade to Unity 6.0",
+          "url": "https://docs.unity.com/en-us/engine/6000.7/manual/upgrade-guides/upgrade-guide-unity6"
+        }
+      ],
+      "evidence": "docs",
+      "tests": {
+        "hit": [
+          "using UnityEngine;\npublic class Main : MonoBehaviour {\npublic Rigidbody rb;\nvoid F() { rb.AddExplosionForce(1f, Vector3.zero, 5f, 0f, ForceMode.VelocityChange); }\n}"
+        ],
+        "miss": [
+          "using UnityEngine;\npublic class Main : MonoBehaviour {\npublic Rigidbody rb;\nvoid F() { rb.AddExplosionForce(1f, Vector3.zero, 5f, 0f, ForceMode.Impulse); }\n}"
+        ]
+      }
+    },
+    {
+      "id": "urp-after-rendering",
+      "title": "URP passes at AfterRendering now run after the image is on screen",
+      "changed": "6000.2",
+      "match": [
+        {
+          "member": "AfterRendering",
+          "on": "RenderPassEvent"
+        }
+      ],
+      "fix": "Use RenderPassEvent.AfterRenderingPostProcessing if the pass still has to change the image.",
+      "sources": [
+        {
+          "title": "Upgrade to Unity 6.2",
+          "url": "https://docs.unity.com/en-us/engine/6000.7/manual/upgrade-guides/upgrade-guide-unity62"
+        }
+      ],
+      "evidence": "docs",
+      "tests": {
+        "hit": [
+          "using UnityEngine.Rendering.Universal;\nclass P : ScriptableRenderPass { public P() { renderPassEvent = RenderPassEvent.AfterRendering; } }"
+        ],
+        "miss": [
+          "using UnityEngine.Rendering.Universal;\nclass P : ScriptableRenderPass { public P() { renderPassEvent = RenderPassEvent.AfterRenderingPostProcessing; } }"
+        ]
+      }
+    },
+    {
+      "id": "android-minimum",
+      "title": "Players on old Android versions can no longer install the game",
+      "changed": "6000.5",
+      "when": [
+        {
+          "setting": "applicationIdentifier/Android"
+        }
+      ],
+      "match": [
+        {
+          "setting": "AndroidMinSdkVersion",
+          "below": "26"
+        }
+      ],
+      "fix": "The lowest supported level goes up: 23 in Unity 6, 26 in Unity 6.5. Decide on purpose, and check how many of your players that is.",
+      "sources": [
+        {
+          "title": "Upgrade to Unity 6.5",
+          "url": "https://docs.unity.com/en-us/engine/6000.7/manual/upgrade-guides/upgrade-guide-unity65"
+        }
+      ],
+      "evidence": [
+        {
+          "api": "AndroidSdkVersions.AndroidApiLevel25"
+        }
+      ],
+      "tests": {
+        "hit": [
+          {
+            "ProjectSettings/ProjectSettings.asset": "PlayerSettings:\n  AndroidMinSdkVersion: 23\n  applicationIdentifier:\n    Android: com.example.game\n"
+          }
+        ],
+        "miss": [
+          {
+            "ProjectSettings/ProjectSettings.asset": "PlayerSettings:\n  AndroidMinSdkVersion: 26\n  applicationIdentifier:\n    Android: com.example.game\n"
+          },
+          {
+            "ProjectSettings/ProjectSettings.asset": "PlayerSettings:\n  AndroidMinSdkVersion: 23\n"
+          }
+        ]
+      }
+    },
+    {
+      "id": "bundled-system-dlls",
+      "title": "Unity drops your copy of System.Text.Json and similar files",
+      "changed": "6000.5",
+      "match": [
+        {
+          "file": "/System\\.(Text\\.Json|Collections\\.Immutable|Reflection\\.Metadata|Runtime\\.CompilerServices\\.Unsafe)\\.dll$"
+        }
+      ],
+      "fix": "Unity brings its own version now and leaves yours out of the build, even if yours is newer. Remove the file and test what uses it.",
+      "sources": [
+        {
+          "title": "Upgrade to Unity 6.5",
+          "url": "https://docs.unity.com/en-us/engine/6000.7/manual/upgrade-guides/upgrade-guide-unity65"
+        }
+      ],
+      "evidence": "docs",
+      "tests": {
+        "hit": [
+          {
+            "Assets/Plugins/System.Text.Json.dll": ""
+          }
+        ],
+        "miss": [
+          {
+            "Assets/Plugins/Newtonsoft.Json.dll": ""
+          }
+        ]
+      }
+    },
+    {
+      "id": "diagnostics-on",
+      "title": "Collecting diagnostic data gets switched on",
+      "changed": "6000.7",
+      "match": [
+        {
+          "setting": "cloudProjectId",
+          "matches": "\\w"
+        }
+      ],
+      "fix": "It applies to every project that is linked to Unity Cloud, even if you had turned it off. Set Diagnostic Data Collection to Disabled in each build profile before the next build, and check your privacy policy.",
+      "sources": [
+        {
+          "title": "Upgrade to Unity 6.7",
+          "url": "https://docs.unity.com/en-us/engine/6000.7/manual/upgrade-guides/upgrade-guide-unity67"
+        }
+      ],
+      "evidence": "docs",
+      "tests": {
+        "hit": [
+          {
+            "ProjectSettings/ProjectSettings.asset": "PlayerSettings:\n  cloudProjectId: 0b5f-11\n"
+          }
+        ],
+        "miss": [
+          {
+            "ProjectSettings/ProjectSettings.asset": "PlayerSettings:\n  cloudProjectId: \n"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ios-minimum",
+      "title": "Players below iOS 16 can no longer install the game",
+      "changed": "6000.7",
+      "when": [
+        {
+          "setting": "applicationIdentifier/iPhone"
+        }
+      ],
+      "match": [
+        {
+          "setting": "iOSTargetOSVersionString",
+          "below": "16.0"
+        }
+      ],
+      "fix": "Unity raises the target to 16.0 when you open the project. Check how many of your players that is, and whether your plug-ins support it.",
+      "sources": [
+        {
+          "title": "Upgrade to Unity 6.7",
+          "url": "https://docs.unity.com/en-us/engine/6000.7/manual/upgrade-guides/upgrade-guide-unity67"
+        }
+      ],
+      "evidence": "docs",
+      "tests": {
+        "hit": [
+          {
+            "ProjectSettings/ProjectSettings.asset": "PlayerSettings:\n  iOSTargetOSVersionString: 13.0\n  applicationIdentifier:\n    iPhone: com.example.game\n"
+          }
+        ],
+        "miss": [
+          {
+            "ProjectSettings/ProjectSettings.asset": "PlayerSettings:\n  iOSTargetOSVersionString: 13.0\n  applicationIdentifier:\n    Android: com.example.game\n"
+          }
+        ]
+      }
+    },
+    {
+      "id": "web-request-post",
+      "title": "UnityWebRequest.Post with plain text got a new name",
+      "deprecated": "2022.2",
+      "automatic": true,
+      "match": [
+        {
+          "member": "Post",
+          "on": "UnityWebRequest",
+          "args": [
+            {
+              "index": 1,
+              "kind": [
+                "str",
+                "num"
+              ]
+            },
+            {
+              "index": 2,
+              "absent": true
+            }
+          ]
+        }
+      ],
+      "fix": "Write PostWwwForm, or pass a content type as the third argument to send JSON.",
+      "sources": [
+        {
+          "title": "Unity C# reference source, 2022.2.23f1",
+          "url": "https://github.com/Unity-Technologies/UnityCsReference/blob/2022.2.23f1/Modules/UnityWebRequest/Public/WebRequestExtensions.cs"
+        }
+      ],
+      "evidence": [
+        {
+          "api": "UnityWebRequest.Post",
+          "params": "string postData$"
+        }
+      ],
+      "tests": {
+        "hit": [
+          "using UnityEngine;\npublic class Main : MonoBehaviour {\nvoid F() { var r = UnityEngine.Networking.UnityWebRequest.Post(\"u\", \"body\"); }\n}"
+        ],
+        "miss": [
+          "using UnityEngine;\npublic class Main : MonoBehaviour {\nvoid F() { var r = UnityEngine.Networking.UnityWebRequest.Post(\"u\", \"body\", \"application/json\"); }\n}"
+        ]
+      }
+    },
+    {
+      "id": "find-objects-of-type",
+      "title": "FindObjectOfType and FindObjectsOfType are obsolete",
+      "deprecated": "2023.1",
+      "match": [
+        {
+          "member": [
+            "FindObjectOfType",
+            "FindObjectsOfType"
+          ],
+          "on": "Object"
+        }
+      ],
+      "fix": "Write FindAnyObjectByType and FindObjectsByType. The new list is not sorted, so do not rely on its order.",
+      "sources": [
+        {
+          "title": "Unity C# reference source, 2023.1.22f1",
+          "url": "https://github.com/Unity-Technologies/UnityCsReference/blob/2023.1.22f1/Runtime/Export/Scripting/UnityEngineObject.bindings.cs"
+        }
+      ],
+      "evidence": [
+        {
+          "api": "Object.FindObjectOfType"
+        },
+        {
+          "api": "Object.FindObjectsOfType"
+        }
+      ],
+      "tests": {
+        "hit": [
+          "using UnityEngine;\npublic class Main : MonoBehaviour {\nvoid F() { var c = FindObjectOfType<Camera>(); }\n}"
+        ],
+        "miss": [
+          "using UnityEngine;\npublic class Main : MonoBehaviour {\nvoid F() { var c = FindAnyObjectByType<Camera>(); }\n}"
+        ]
+      }
+    },
+    {
+      "id": "find-first-object",
+      "title": "FindFirstObjectByType and FindObjectsSortMode are obsolete",
+      "deprecated": "6000.4",
+      "match": [
+        {
+          "member": "FindFirstObjectByType",
+          "on": "Object"
+        },
+        {
+          "type": "FindObjectsSortMode"
+        }
+      ],
+      "fix": "Write FindAnyObjectByType, and FindObjectsByType without a sort mode.",
+      "sources": [
+        {
+          "title": "Unity C# reference source, 6000.4.12f1",
+          "url": "https://github.com/Unity-Technologies/UnityCsReference/blob/6000.4.12f1/Runtime/Export/Scripting/UnityEngineObject.bindings.cs"
+        }
+      ],
+      "evidence": [
+        {
+          "api": "Object.FindFirstObjectByType"
+        },
+        {
+          "api": "FindObjectsSortMode"
+        }
+      ],
+      "tests": {
+        "hit": [
+          "using UnityEngine;\npublic class Main : MonoBehaviour {\nvoid F() { var c = FindFirstObjectByType<Camera>(); }\n}"
+        ],
+        "miss": [
+          "using UnityEngine;\npublic class Main : MonoBehaviour {\nvoid F() { var c = FindAnyObjectByType<Camera>(); }\n}"
+        ]
+      }
+    },
+    {
+      "id": "physics-2d-non-alloc",
+      "title": "The NonAlloc queries of Physics2D are obsolete",
+      "deprecated": "2023.1",
+      "match": [
+        {
+          "member": [
+            "BoxCastNonAlloc",
+            "CapsuleCastNonAlloc",
+            "CircleCastNonAlloc",
+            "LinecastNonAlloc",
+            "OverlapAreaNonAlloc",
+            "OverlapBoxNonAlloc",
+            "OverlapCapsuleNonAlloc",
+            "OverlapCircleNonAlloc",
+            "OverlapPointNonAlloc",
+            "RaycastNonAlloc"
+          ],
+          "on": "Physics2D"
+        }
+      ],
+      "fix": "Use the version without NonAlloc that takes a ContactFilter2D and your array or list.",
+      "sources": [
+        {
+          "title": "Unity C# reference source, 2023.1.22f1",
+          "url": "https://github.com/Unity-Technologies/UnityCsReference/blob/2023.1.22f1/Modules/Physics2D/ScriptBindings/Physics2D.bindings.cs"
+        }
+      ],
+      "evidence": [
+        {
+          "api": "Physics2D.OverlapCircleNonAlloc"
+        },
+        {
+          "api": "Physics2D.BoxCastNonAlloc"
+        }
+      ],
+      "tests": {
+        "hit": [
+          "using UnityEngine;\npublic class Main : MonoBehaviour {\nCollider2D[] b = new Collider2D[4];\nvoid F() { Physics2D.OverlapCircleNonAlloc(Vector2.zero, 1f, b); }\n}"
+        ],
+        "miss": [
+          "using UnityEngine;\npublic class Main : MonoBehaviour {\nRaycastHit[] b = new RaycastHit[4];\nvoid F() { Physics.RaycastNonAlloc(new Ray(), b); }\n}"
+        ]
+      }
+    },
+    {
+      "id": "build-target-group",
+      "title": "PlayerSettings calls with a BuildTargetGroup are obsolete",
+      "deprecated": "2023.1",
+      "match": [
+        {
+          "member": [
+            "GetScriptingDefineSymbolsForGroup",
+            "SetScriptingDefineSymbolsForGroup"
+          ],
+          "on": "PlayerSettings"
+        },
+        {
+          "member": [
+            "SetScriptingBackend",
+            "GetScriptingBackend",
+            "SetApplicationIdentifier",
+            "GetApplicationIdentifier",
+            "SetApiCompatibilityLevel",
+            "SetManagedStrippingLevel"
+          ],
+          "on": "PlayerSettings",
+          "args": [
+            {
+              "index": 0,
+              "matches": "^BuildTargetGroup\\."
+            }
+          ]
+        }
+      ],
+      "fix": "Pass a NamedBuildTarget, for example NamedBuildTarget.Android.",
+      "sources": [
+        {
+          "title": "Unity C# reference source, 2023.1.22f1",
+          "url": "https://github.com/Unity-Technologies/UnityCsReference/blob/2023.1.22f1/Editor/Mono/PlayerSettings.bindings.cs"
+        }
+      ],
+      "evidence": [
+        {
+          "api": "PlayerSettings.SetScriptingDefineSymbolsForGroup"
+        },
+        {
+          "api": "PlayerSettings.SetScriptingBackend",
+          "params": "BuildTargetGroup"
+        }
+      ],
+      "tests": {
+        "hit": [
+          "using UnityEditor;\nclass A { void F() { PlayerSettings.SetScriptingDefineSymbolsForGroup(BuildTargetGroup.iOS, \"A\"); } }"
+        ],
+        "miss": [
+          "using UnityEditor;\nclass A { void F() { PlayerSettings.SetScriptingBackend(NamedBuildTarget.iOS, ScriptingImplementation.IL2CPP); } }"
+        ]
+      }
+    },
+    {
+      "id": "ui-toolkit-default-actions",
+      "title": "ExecuteDefaultAction and PreventDefault are obsolete",
+      "deprecated": "2023.2",
+      "match": [
+        {
+          "define": [
+            "ExecuteDefaultAction",
+            "ExecuteDefaultActionAtTarget"
+          ],
+          "on": "CallbackEventHandler"
+        },
+        {
+          "member": "PreventDefault",
+          "on": "EventBase"
+        }
+      ],
+      "fix": "Override HandleEventBubbleUp, and call StopPropagation where you called PreventDefault.",
+      "sources": [
+        {
+          "title": "Upgrade to Unity 6.0",
+          "url": "https://docs.unity.com/en-us/engine/6000.7/manual/upgrade-guides/upgrade-guide-unity6"
+        }
+      ],
+      "evidence": [
+        {
+          "api": "CallbackEventHandler.ExecuteDefaultAction"
+        },
+        {
+          "api": "EventBase.PreventDefault"
+        }
+      ],
+      "tests": {
+        "hit": [
+          "using UnityEngine.UIElements;\nclass E : VisualElement { protected override void ExecuteDefaultAction(EventBase e) {} }"
+        ],
+        "miss": [
+          "using UnityEngine.UIElements;\nclass E : VisualElement { protected override void HandleEventBubbleUp(EventBase e) {} }"
+        ]
+      }
+    },
+    {
+      "id": "navmesh-query",
+      "title": "UnityEngine.Experimental.AI is obsolete",
+      "deprecated": "2023.2",
+      "match": [
+        {
+          "type": [
+            "NavMeshQuery",
+            "NavMeshWorld",
+            "PolygonId",
+            "NavMeshLocation"
+          ]
+        }
+      ],
+      "fix": "From 6.7 on there is a replacement, NavWorld in Unity.AI.Navigation.LowLevel. Before that there is none, so the warning can stay.",
+      "sources": [
+        {
+          "title": "Upgrade to Unity 6.7",
+          "url": "https://docs.unity.com/en-us/engine/6000.7/manual/upgrade-guides/upgrade-guide-unity67"
+        }
+      ],
+      "evidence": [
+        {
+          "api": "NavMeshQuery"
+        },
+        {
+          "api": "NavMeshWorld"
+        }
+      ],
+      "tests": {
+        "hit": [
+          "using UnityEngine.Experimental.AI;\nclass A { NavMeshQuery q; }"
+        ],
+        "miss": [
+          "using UnityEngine.AI;\nclass A { NavMeshPath q; }"
+        ]
+      }
+    },
+    {
+      "id": "rigidbody-names",
+      "title": "Rigidbody properties got new names",
+      "deprecated": "6000.0",
+      "automatic": true,
+      "match": [
+        {
+          "member": [
+            "velocity",
+            "drag",
+            "angularDrag"
+          ],
+          "on": [
+            "Rigidbody",
+            "Rigidbody2D"
+          ]
+        },
+        {
+          "member": [
+            "velocityX",
+            "velocityY"
+          ],
+          "on": "Rigidbody2D"
+        }
+      ],
+      "fix": "velocity is now linearVelocity, drag is linearDamping and angularDrag is angularDamping.",
+      "sources": [
+        {
+          "title": "Unity C# reference source, 6000.0.87f1",
+          "url": "https://github.com/Unity-Technologies/UnityCsReference/blob/6000.0.87f1/Modules/Physics/ScriptBindings/Rigidbody.bindings.cs"
+        }
+      ],
+      "evidence": [
+        {
+          "api": "Rigidbody.velocity"
+        },
+        {
+          "api": "Rigidbody.drag"
+        },
+        {
+          "api": "Rigidbody2D.velocity"
+        }
+      ],
+      "tests": {
+        "hit": [
+          "using UnityEngine;\npublic class Main : MonoBehaviour {\nRigidbody rb;\nvoid F() { rb.velocity = Vector3.zero; }\n}"
+        ],
+        "miss": [
+          "using UnityEngine;\npublic class Main : MonoBehaviour {\nCharacterController c;\nVector3 velocity;\nvoid F() { velocity = c.velocity; }\n}"
+        ]
+      }
+    },
+    {
+      "id": "rigidbody-2d-kinematic",
+      "title": "Rigidbody2D.isKinematic is obsolete",
+      "deprecated": "6000.0",
+      "match": [
+        {
+          "member": "isKinematic",
+          "on": "Rigidbody2D"
+        }
+      ],
+      "fix": "Write bodyType = RigidbodyType2D.Kinematic, or Dynamic to turn it off.",
+      "sources": [
+        {
+          "title": "Unity C# reference source, 6000.0.87f1",
+          "url": "https://github.com/Unity-Technologies/UnityCsReference/blob/6000.0.87f1/Modules/Physics2D/ScriptBindings/Physics2D.bindings.cs"
+        }
+      ],
+      "evidence": [
+        {
+          "api": "Rigidbody2D.isKinematic"
+        }
+      ],
+      "tests": {
+        "hit": [
+          "using UnityEngine;\npublic class Main : MonoBehaviour {\nRigidbody2D rb;\nvoid F() { rb.isKinematic = true; }\n}"
+        ],
+        "miss": [
+          "using UnityEngine;\npublic class Main : MonoBehaviour {\nRigidbody rb;\nvoid F() { rb.isKinematic = true; }\n}"
+        ]
+      }
+    },
+    {
+      "id": "visual-element-transform",
+      "title": "VisualElement.transform is obsolete",
+      "deprecated": "6000.2",
+      "match": [
+        {
+          "member": "transform",
+          "on": "VisualElement"
+        }
+      ],
+      "fix": "Set style.translate, style.rotate and style.scale. Read them from resolvedStyle.",
+      "sources": [
+        {
+          "title": "Upgrade to Unity 6.2",
+          "url": "https://docs.unity.com/en-us/engine/6000.7/manual/upgrade-guides/upgrade-guide-unity62"
+        }
+      ],
+      "evidence": [
+        {
+          "api": "VisualElement.transform"
+        }
+      ],
+      "tests": {
+        "hit": [
+          "using UnityEngine.UIElements;\nclass A { void F(VisualElement e) { e.transform.position = default; } }"
+        ],
+        "miss": [
+          "using UnityEngine;\npublic class Main : MonoBehaviour {\nvoid F() { transform.position = default; }\n}"
+        ]
+      }
+    },
+    {
+      "id": "development-build-symbol",
+      "title": "DEVELOPMENT_BUILD goes away in Unity 6.8",
+      "deprecated": "6000.6",
+      "match": [
+        {
+          "symbol": [
+            "DEVELOPMENT_BUILD",
+            "UNITY_64"
+          ]
+        }
+      ],
+      "fix": "Use UNITY_ENABLE_CHECKS for checks, UNITY_INCLUDE_INSTRUMENTATION for logging, or Debug.isDebugBuild. UNITY_64 goes away too.",
+      "sources": [
+        {
+          "title": "Upgrade to Unity 6.6",
+          "url": "https://docs.unity.com/en-us/engine/6000.7/manual/upgrade-guides/upgrade-guide-unity66"
+        }
+      ],
+      "evidence": [
+        {
+          "file": "Modules/ProjectAuditorEditor/API/Enums/CodeAnalysisFlags.cs",
+          "anywhere": "CodeAnalysisFlags",
+          "new": "DEVELOPMENT_BUILD C# preprocessor directive being deprecated"
+        }
+      ],
+      "tests": {
+        "hit": [
+          "#if DEVELOPMENT_BUILD\nclass A {}\n#endif"
+        ],
+        "miss": [
+          "#if UNITY_EDITOR\nclass A {}\n#endif"
+        ]
+      }
+    }
+  ]
+}

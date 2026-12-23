@@ -1,0 +1,2133 @@
+{
+  "$schema": "../schema/rules.schema.json",
+  "engine": "godot",
+  "oldest": "4.0",
+  "latest": "4.8",
+  "settingsFile": "project.godot",
+  "rules": [
+    {
+      "id": "path-follow-lookahead",
+      "title": "PathFollow2D.lookahead is gone",
+      "removed": "4.1",
+      "match": [
+        {
+          "member": "lookahead",
+          "on": "PathFollow2D"
+        }
+      ],
+      "fix": "Remove it. It had no effect on the path any more.",
+      "sources": [
+        {
+          "title": "Upgrading to Godot 4.1",
+          "url": "https://docs.godotengine.org/en/stable/tutorials/migrating/upgrading_to_godot_4.1.html"
+        }
+      ],
+      "evidence": [
+        {
+          "class": "PathFollow2D",
+          "gone": [
+            "lookahead"
+          ]
+        }
+      ],
+      "tests": {
+        "hit": [
+          "extends PathFollow2D\nfunc _ready():\n\tlookahead = 8.0"
+        ],
+        "miss": [
+          "extends Node2D\nvar lookahead = 8.0\nfunc _ready():\n\tlookahead = 4.0"
+        ]
+      }
+    },
+    {
+      "id": "navigation-agent-properties",
+      "title": "NavigationAgent properties were renamed, split or removed",
+      "removed": "4.1",
+      "match": [
+        {
+          "member": [
+            "time_horizon"
+          ],
+          "on": [
+            "NavigationAgent2D",
+            "NavigationAgent3D"
+          ]
+        },
+        {
+          "member": [
+            "agent_height_offset",
+            "ignore_y"
+          ],
+          "on": "NavigationAgent3D"
+        }
+      ],
+      "fix": "time_horizon is now time_horizon_agents and time_horizon_obstacles, agent_height_offset is now path_height_offset. For ignore_y, look at keep_y_velocity.",
+      "sources": [
+        {
+          "title": "Upgrading to Godot 4.1",
+          "url": "https://docs.godotengine.org/en/stable/tutorials/migrating/upgrading_to_godot_4.1.html"
+        }
+      ],
+      "evidence": [
+        {
+          "class": "NavigationAgent2D",
+          "gone": [
+            "time_horizon"
+          ]
+        },
+        {
+          "class": "NavigationAgent3D",
+          "gone": [
+            "time_horizon",
+            "agent_height_offset",
+            "ignore_y"
+          ]
+        }
+      ],
+      "tests": {
+        "hit": [
+          "extends Node3D\n@onready var agent: NavigationAgent3D = $Agent\nfunc _ready():\n\tagent.agent_height_offset = 0.5"
+        ],
+        "miss": [
+          "extends Node3D\n@onready var agent: NavigationAgent3D = $Agent\nfunc _ready():\n\tagent.path_height_offset = 0.5"
+        ]
+      }
+    },
+    {
+      "id": "navigation-obstacle-radius",
+      "title": "NavigationObstacle.estimate_radius is gone",
+      "removed": "4.1",
+      "match": [
+        {
+          "member": "estimate_radius",
+          "on": [
+            "NavigationObstacle2D",
+            "NavigationObstacle3D"
+          ]
+        }
+      ],
+      "fix": "Remove it and set radius yourself.",
+      "sources": [
+        {
+          "title": "Upgrading to Godot 4.1",
+          "url": "https://docs.godotengine.org/en/stable/tutorials/migrating/upgrading_to_godot_4.1.html"
+        }
+      ],
+      "evidence": [
+        {
+          "class": "NavigationObstacle2D",
+          "gone": [
+            "estimate_radius"
+          ]
+        },
+        {
+          "class": "NavigationObstacle3D",
+          "gone": [
+            "estimate_radius"
+          ]
+        }
+      ],
+      "tests": {
+        "hit": [
+          "extends NavigationObstacle3D\nfunc _ready():\n\testimate_radius = false"
+        ],
+        "miss": [
+          "extends NavigationObstacle3D\nfunc _ready():\n\tradius = 2.0"
+        ]
+      }
+    },
+    {
+      "id": "navigation-obstacle-default",
+      "title": "Obstacles no longer push agents away by default",
+      "changed": "4.1",
+      "undocumented": true,
+      "match": [
+        {
+          "object": [
+            "NavigationObstacle2D",
+            "NavigationObstacle3D"
+          ],
+          "lacks": [
+            "radius",
+            "vertices"
+          ]
+        }
+      ],
+      "fix": "The default radius went from 1 to 0. Set `radius`, or draw the shape with `vertices`.",
+      "sources": [
+        {
+          "title": "Godot 4.1 source",
+          "url": "https://github.com/godotengine/godot/blob/4.1-stable/scene/3d/navigation_obstacle_3d.h"
+        },
+        {
+          "title": "NavigationObstacle3D class reference",
+          "url": "https://docs.godotengine.org/en/stable/classes/class_navigationobstacle3d.html"
+        }
+      ],
+      "evidence": [
+        {
+          "class": "NavigationObstacle3D",
+          "default": [
+            "radius",
+            "1.0",
+            "0.0"
+          ]
+        },
+        {
+          "class": "NavigationObstacle2D",
+          "default": [
+            "radius",
+            "1.0",
+            "0.0"
+          ]
+        }
+      ],
+      "tests": {
+        "hit": [
+          {
+            "a.tscn": "[gd_scene format=3]\n\n[node name=\"Root\" type=\"Node3D\"]\n\n[node name=\"Rock\" type=\"NavigationObstacle3D\" parent=\".\"]\n"
+          }
+        ],
+        "miss": [
+          {
+            "a.tscn": "[gd_scene format=3]\n\n[node name=\"Root\" type=\"Node3D\"]\n\n[node name=\"Rock\" type=\"NavigationObstacle3D\" parent=\".\"]\nradius = 2.0\n"
+          }
+        ]
+      }
+    },
+    {
+      "id": "navigation-server-agents",
+      "title": "NavigationServer agent calls were renamed or removed",
+      "removed": "4.1",
+      "match": [
+        {
+          "member": [
+            "agent_set_callback",
+            "agent_set_target_velocity",
+            "agent_set_time_horizon"
+          ],
+          "on": [
+            "NavigationServer2D",
+            "NavigationServer3D"
+          ]
+        }
+      ],
+      "fix": "agent_set_callback is now agent_set_avoidance_callback, agent_set_time_horizon is split into _agents and _obstacles, and agent_set_target_velocity is agent_set_velocity.",
+      "sources": [
+        {
+          "title": "Upgrading to Godot 4.1",
+          "url": "https://docs.godotengine.org/en/stable/tutorials/migrating/upgrading_to_godot_4.1.html"
+        }
+      ],
+      "evidence": [
+        {
+          "class": "NavigationServer3D",
+          "gone": [
+            "agent_set_callback",
+            "agent_set_target_velocity",
+            "agent_set_time_horizon"
+          ]
+        }
+      ],
+      "tests": {
+        "hit": [
+          "extends Node\nfunc _ready():\n\tNavigationServer3D.agent_set_callback(RID(), Callable())"
+        ],
+        "miss": [
+          "extends Node\nfunc _ready():\n\tNavigationServer3D.agent_set_avoidance_callback(RID(), Callable())"
+        ]
+      }
+    },
+    {
+      "id": "editor-preview-generator",
+      "title": "EditorResourcePreviewGenerator callbacks get one more argument",
+      "removed": "4.1",
+      "match": [
+        {
+          "define": [
+            "_generate",
+            "_generate_from_path"
+          ],
+          "on": "EditorResourcePreviewGenerator"
+        }
+      ],
+      "fix": "Add `metadata: Dictionary` at the end of _generate and _generate_from_path.",
+      "sources": [
+        {
+          "title": "Upgrading to Godot 4.1",
+          "url": "https://docs.godotengine.org/en/stable/tutorials/migrating/upgrading_to_godot_4.1.html"
+        }
+      ],
+      "evidence": [
+        {
+          "class": "EditorResourcePreviewGenerator",
+          "params": [
+            "_generate",
+            2,
+            3
+          ]
+        }
+      ],
+      "tests": {
+        "hit": [
+          "extends EditorResourcePreviewGenerator\nfunc _generate(resource, size):\n\treturn null"
+        ],
+        "miss": [
+          "extends Node\nfunc _generate(resource, size):\n\treturn null"
+        ]
+      }
+    },
+    {
+      "id": "graph-edit-renames",
+      "title": "GraphEdit members were renamed",
+      "removed": "4.2",
+      "match": [
+        {
+          "member": [
+            "arrange_nodes_button_hidden",
+            "snap_distance",
+            "use_snap",
+            "get_zoom_hbox"
+          ],
+          "on": "GraphEdit"
+        }
+      ],
+      "fix": "arrange_nodes_button_hidden is now show_arrange_button (the other way round), snap_distance is snapping_distance, use_snap is snapping_enabled and get_zoom_hbox() is get_menu_hbox().",
+      "sources": [
+        {
+          "title": "Upgrading to Godot 4.2",
+          "url": "https://docs.godotengine.org/en/stable/tutorials/migrating/upgrading_to_godot_4.2.html"
+        }
+      ],
+      "evidence": [
+        {
+          "class": "GraphEdit",
+          "gone": [
+            "arrange_nodes_button_hidden",
+            "snap_distance",
+            "use_snap",
+            "get_zoom_hbox"
+          ]
+        }
+      ],
+      "tests": {
+        "hit": [
+          "extends GraphEdit\nfunc _ready():\n\tget_zoom_hbox().hide()"
+        ],
+        "miss": [
+          "extends GraphEdit\nfunc _ready():\n\tget_menu_hbox().hide()"
+        ]
+      }
+    },
+    {
+      "id": "graph-node-slots",
+      "title": "GraphNode lost its comment mode, close button and connection methods",
+      "removed": "4.2",
+      "match": [
+        {
+          "member": [
+            "comment",
+            "overlay",
+            "show_close",
+            "close_request",
+            "get_connection_input_color",
+            "get_connection_input_count",
+            "get_connection_input_height",
+            "get_connection_input_position",
+            "get_connection_input_slot",
+            "get_connection_input_type",
+            "get_connection_output_color",
+            "get_connection_output_count",
+            "get_connection_output_height",
+            "get_connection_output_position",
+            "get_connection_output_slot",
+            "get_connection_output_type"
+          ],
+          "on": "GraphNode"
+        }
+      ],
+      "fix": "get_connection_input_* and get_connection_output_* are now get_input_port_* and get_output_port_*. For show_close, add a button to get_titlebar_hbox(). For comment, use GraphFrame (4.3). The signal close_request is now delete_request.",
+      "sources": [
+        {
+          "title": "Upgrading to Godot 4.2",
+          "url": "https://docs.godotengine.org/en/stable/tutorials/migrating/upgrading_to_godot_4.2.html"
+        }
+      ],
+      "evidence": [
+        {
+          "class": "GraphNode",
+          "gone": [
+            "comment",
+            "overlay",
+            "show_close",
+            "close_request",
+            "get_connection_input_count",
+            "get_connection_output_position"
+          ]
+        }
+      ],
+      "tests": {
+        "hit": [
+          "extends GraphNode\nfunc _ready():\n\tshow_close = true\n\tclose_request.connect(queue_free)"
+        ],
+        "miss": [
+          "extends Panel\nvar show_close = true\nfunc _ready():\n\tshow_close = false"
+        ]
+      }
+    },
+    {
+      "id": "tilemap-quadrant-size",
+      "title": "TileMap.cell_quadrant_size was renamed",
+      "removed": "4.2",
+      "match": [
+        {
+          "member": "cell_quadrant_size",
+          "on": "TileMap"
+        }
+      ],
+      "fix": "Write rendering_quadrant_size. Scenes are converted by themselves.",
+      "sources": [
+        {
+          "title": "Upgrading to Godot 4.2",
+          "url": "https://docs.godotengine.org/en/stable/tutorials/migrating/upgrading_to_godot_4.2.html"
+        }
+      ],
+      "evidence": [
+        {
+          "class": "TileMap",
+          "gone": [
+            "cell_quadrant_size"
+          ]
+        }
+      ],
+      "tests": {
+        "hit": [
+          "extends TileMap\nfunc _ready():\n\tcell_quadrant_size = 32"
+        ],
+        "miss": [
+          "extends TileMap\nfunc _ready():\n\trendering_quadrant_size = 32"
+        ]
+      }
+    },
+    {
+      "id": "skeleton-bone-pose-changed",
+      "title": "Skeleton3D.bone_pose_changed is gone",
+      "removed": "4.3",
+      "match": [
+        {
+          "member": "bone_pose_changed",
+          "on": "Skeleton3D"
+        }
+      ],
+      "fix": "Connect to skeleton_updated. It fires once per frame and does not say which bone moved.",
+      "sources": [
+        {
+          "title": "Upgrading to Godot 4.3",
+          "url": "https://docs.godotengine.org/en/stable/tutorials/migrating/upgrading_to_godot_4.3.html"
+        }
+      ],
+      "evidence": [
+        {
+          "class": "Skeleton3D",
+          "gone": [
+            "bone_pose_changed"
+          ]
+        }
+      ],
+      "tests": {
+        "hit": [
+          "extends Skeleton3D\nfunc _ready():\n\tbone_pose_changed.connect(_on_pose)\nfunc _on_pose(_bone):\n\tpass"
+        ],
+        "miss": [
+          "extends Skeleton3D\nfunc _ready():\n\tskeleton_updated.connect(_on_pose)\nfunc _on_pose():\n\tpass"
+        ]
+      }
+    },
+    {
+      "id": "navigation-region-avoidance",
+      "title": "NavigationRegion2D no longer constrains avoidance",
+      "removed": "4.3",
+      "match": [
+        {
+          "member": [
+            "avoidance_layers",
+            "constrain_avoidance",
+            "get_avoidance_layer_value",
+            "set_avoidance_layer_value"
+          ],
+          "on": "NavigationRegion2D"
+        },
+        {
+          "object": "NavigationRegion2D",
+          "has": {
+            "constrain_avoidance": "true"
+          }
+        }
+      ],
+      "fix": "Remove constrain_avoidance and avoidance_layers. Use a NavigationObstacle2D with vertices to keep agents inside.",
+      "sources": [
+        {
+          "title": "Upgrading to Godot 4.3",
+          "url": "https://docs.godotengine.org/en/stable/tutorials/migrating/upgrading_to_godot_4.3.html"
+        }
+      ],
+      "evidence": [
+        {
+          "class": "NavigationRegion2D",
+          "gone": [
+            "avoidance_layers",
+            "constrain_avoidance"
+          ]
+        }
+      ],
+      "tests": {
+        "hit": [
+          {
+            "a.tscn": "[gd_scene format=3]\n\n[node name=\"NavigationRegion2D\" type=\"NavigationRegion2D\"]\nconstrain_avoidance = true\n"
+          }
+        ],
+        "miss": [
+          {
+            "a.tscn": "[gd_scene format=3]\n\n[node name=\"NavigationRegion2D\" type=\"NavigationRegion2D\"]\n"
+          }
+        ]
+      }
+    },
+    {
+      "id": "translation-parser-plugin",
+      "title": "EditorTranslationParserPlugin._parse_file returns its messages",
+      "removed": "4.4",
+      "match": [
+        {
+          "define": "_parse_file",
+          "on": "EditorTranslationParserPlugin"
+        }
+      ],
+      "fix": "Drop the two array parameters and return an Array of PackedStringArray instead.",
+      "sources": [
+        {
+          "title": "Upgrading to Godot 4.4",
+          "url": "https://docs.godotengine.org/en/stable/tutorials/migrating/upgrading_to_godot_4.4.html"
+        }
+      ],
+      "evidence": [
+        {
+          "class": "EditorTranslationParserPlugin",
+          "params": [
+            "_parse_file",
+            3,
+            1
+          ]
+        }
+      ],
+      "tests": {
+        "hit": [
+          "extends EditorTranslationParserPlugin\nfunc _parse_file(path, msgids, plural):\n\tpass"
+        ],
+        "miss": [
+          "extends Node\nfunc _parse_file(path):\n\tpass"
+        ]
+      }
+    },
+    {
+      "id": "node-get-rpc-config",
+      "title": "Node.get_rpc_config was renamed",
+      "removed": "4.5",
+      "match": [
+        {
+          "member": "get_rpc_config",
+          "on": "Node",
+          "called": true
+        }
+      ],
+      "fix": "Write get_node_rpc_config().",
+      "sources": [
+        {
+          "title": "Upgrading to Godot 4.5",
+          "url": "https://docs.godotengine.org/en/stable/tutorials/migrating/upgrading_to_godot_4.5.html"
+        }
+      ],
+      "evidence": [
+        {
+          "class": "Node",
+          "gone": [
+            "get_rpc_config"
+          ]
+        }
+      ],
+      "tests": {
+        "hit": [
+          "extends Node\nfunc _ready():\n\tprint(get_rpc_config())"
+        ],
+        "miss": [
+          "extends Node\nfunc _ready():\n\tprint(get_node_rpc_config())"
+        ]
+      }
+    },
+    {
+      "id": "rendering-server-interpolation",
+      "title": "RenderingServer no longer interpolates 3D instances",
+      "removed": "4.5",
+      "match": [
+        {
+          "member": [
+            "instance_reset_physics_interpolation",
+            "instance_set_interpolated"
+          ],
+          "on": "RenderingServer"
+        }
+      ],
+      "fix": "Remove the calls. Interpolation of 3D instances now happens in the scene tree.",
+      "sources": [
+        {
+          "title": "Upgrading to Godot 4.5",
+          "url": "https://docs.godotengine.org/en/stable/tutorials/migrating/upgrading_to_godot_4.5.html"
+        }
+      ],
+      "evidence": [
+        {
+          "class": "RenderingServer",
+          "gone": [
+            "instance_reset_physics_interpolation",
+            "instance_set_interpolated"
+          ]
+        }
+      ],
+      "tests": {
+        "hit": [
+          "extends Node\nfunc _ready():\n\tRenderingServer.instance_set_interpolated(RID(), true)"
+        ],
+        "miss": [
+          "extends Node\nfunc _ready():\n\tRenderingServer.canvas_item_set_interpolated(RID(), true)"
+        ]
+      }
+    },
+    {
+      "id": "rich-text-image-percent",
+      "title": "RichTextLabel.UPDATE_WIDTH_IN_PERCENT was renamed",
+      "removed": "4.7",
+      "match": [
+        {
+          "member": "UPDATE_WIDTH_IN_PERCENT",
+          "on": "RichTextLabel"
+        }
+      ],
+      "fix": "Write UPDATE_WIDTH_UNIT.",
+      "sources": [
+        {
+          "title": "Upgrading to Godot 4.7",
+          "url": "https://docs.godotengine.org/en/stable/tutorials/migrating/upgrading_to_godot_4.7.html"
+        }
+      ],
+      "evidence": [
+        {
+          "class": "RichTextLabel",
+          "gone": [
+            "UPDATE_WIDTH_IN_PERCENT"
+          ]
+        }
+      ],
+      "tests": {
+        "hit": [
+          "extends RichTextLabel\nfunc _ready():\n\tprint(UPDATE_WIDTH_IN_PERCENT)"
+        ],
+        "miss": [
+          "extends RichTextLabel\nfunc _ready():\n\tprint(UPDATE_WIDTH_UNIT)"
+        ]
+      }
+    },
+    {
+      "id": "spectrum-analyzer-tap-back",
+      "title": "AudioEffectSpectrumAnalyzer.tap_back_pos is gone",
+      "removed": "4.7",
+      "match": [
+        {
+          "member": "tap_back_pos",
+          "on": "AudioEffectSpectrumAnalyzer"
+        }
+      ],
+      "fix": "Remove it. It had no effect.",
+      "sources": [
+        {
+          "title": "Upgrading to Godot 4.7",
+          "url": "https://docs.godotengine.org/en/stable/tutorials/migrating/upgrading_to_godot_4.7.html"
+        }
+      ],
+      "evidence": [
+        {
+          "class": "AudioEffectSpectrumAnalyzer",
+          "gone": [
+            "tap_back_pos"
+          ]
+        }
+      ],
+      "tests": {
+        "hit": [
+          "extends Node\nvar fx := AudioEffectSpectrumAnalyzer.new()\nfunc _ready():\n\tfx.tap_back_pos = 0.1"
+        ],
+        "miss": [
+          "extends Node\nvar fx := AudioEffectSpectrumAnalyzer.new()\nfunc _ready():\n\tfx.buffer_length = 0.1"
+        ]
+      }
+    },
+    {
+      "id": "image-compress-astc",
+      "title": "Image.compress takes a profile where it took an ASTC format",
+      "removed": "4.8",
+      "match": [
+        {
+          "member": "compress",
+          "on": "Image",
+          "args": [
+            {
+              "index": 2
+            }
+          ]
+        },
+        {
+          "member": "compress_from_channels",
+          "on": "Image",
+          "args": [
+            {
+              "index": 2
+            }
+          ]
+        }
+      ],
+      "fix": "Replace the ASTC format with one of the new profile constants, or leave the argument out.",
+      "sources": [
+        {
+          "title": "Upgrading to Godot 4.8",
+          "url": "https://docs.godotengine.org/en/stable/tutorials/migrating/upgrading_to_godot_4.8.html"
+        }
+      ],
+      "evidence": [
+        {
+          "class": "Image",
+          "param": [
+            "compress",
+            2,
+            "astc_format",
+            "profile"
+          ]
+        }
+      ],
+      "tests": {
+        "hit": [
+          "extends Node\nfunc f(img: Image):\n\timg.compress(Image.COMPRESS_ASTC, Image.COMPRESS_SOURCE_GENERIC, Image.ASTC_FORMAT_8x8)"
+        ],
+        "miss": [
+          "extends Node\nfunc f(img: Image):\n\timg.compress(Image.COMPRESS_S3TC)"
+        ]
+      }
+    },
+    {
+      "id": "node3d-world-callbacks",
+      "title": "Node3D._enter_world and _exit_world are no longer called",
+      "changed": "4.8",
+      "match": [
+        {
+          "define": [
+            "_enter_world",
+            "_exit_world"
+          ],
+          "on": "Node3D"
+        }
+      ],
+      "fix": "Handle NOTIFICATION_ENTER_WORLD and NOTIFICATION_EXIT_WORLD in _notification().",
+      "sources": [
+        {
+          "title": "Upgrading to Godot 4.8",
+          "url": "https://docs.godotengine.org/en/stable/tutorials/migrating/upgrading_to_godot_4.8.html"
+        }
+      ],
+      "evidence": [
+        {
+          "file": "scene/3d/node_3d.cpp",
+          "old": "_enter_world"
+        }
+      ],
+      "tests": {
+        "hit": [
+          "extends Node3D\nfunc _enter_world():\n\tpass"
+        ],
+        "miss": [
+          "extends Node\nfunc _enter_world():\n\tpass"
+        ]
+      }
+    },
+    {
+      "id": "dotnet-target",
+      "title": "C# projects need a newer .NET",
+      "removed": "4.8",
+      "match": [
+        {
+          "file": "\\.csproj$",
+          "content": "Godot\\.NET\\.Sdk[\\s\\S]*<TargetFramework>net[6-9]\\.0<"
+        }
+      ],
+      "fix": "Install the .NET 10 SDK and set <TargetFramework> to net10.0.",
+      "sources": [
+        {
+          "title": "Upgrading to Godot 4.8",
+          "url": "https://docs.godotengine.org/en/stable/tutorials/migrating/upgrading_to_godot_4.8.html"
+        }
+      ],
+      "evidence": [
+        {
+          "file": "modules/mono/editor/GodotTools/GodotTools.ProjectEditor/ProjectGenerator.cs",
+          "old": "GodotMinimumRequiredTfm => \"net8.0\"",
+          "new": "GodotMinimumRequiredTfm => \"net10.0\""
+        }
+      ],
+      "tests": {
+        "hit": [
+          {
+            "Game.csproj": "<Project Sdk=\"Godot.NET.Sdk/4.7.0\">\n<PropertyGroup><TargetFramework>net8.0</TargetFramework></PropertyGroup></Project>"
+          }
+        ],
+        "miss": [
+          {
+            "Game.csproj": "<Project Sdk=\"Godot.NET.Sdk/4.7.0\">\n<PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup></Project>"
+          }
+        ]
+      }
+    },
+    {
+      "id": "cellular-noise-jitter",
+      "title": "Cellular noise looks different, because the default jitter went from 0.45 to 1",
+      "changed": "4.2",
+      "undocumented": true,
+      "match": [
+        {
+          "object": "FastNoiseLite",
+          "has": {
+            "noise_type": "^2$"
+          },
+          "lacks": [
+            "cellular_jitter"
+          ]
+        },
+        {
+          "member": "noise_type",
+          "on": "FastNoiseLite",
+          "written": true,
+          "after": "^= (FastNoiseLite|TYPE_CELLULAR)"
+        }
+      ],
+      "fix": "Set `cellular_jitter = 0.45` to get the same map from the same seed.",
+      "sources": [
+        {
+          "title": "Godot 4.2 source",
+          "url": "https://github.com/godotengine/godot/blob/4.2-stable/modules/noise/fastnoise_lite.h"
+        },
+        {
+          "title": "FastNoiseLite class reference",
+          "url": "https://docs.godotengine.org/en/stable/classes/class_fastnoiselite.html"
+        }
+      ],
+      "evidence": [
+        {
+          "class": "FastNoiseLite",
+          "default": [
+            "cellular_jitter",
+            "0.45",
+            "1.0"
+          ]
+        },
+        {
+          "file": "modules/noise/fastnoise_lite.h",
+          "old": "cellular_jitter = 0\\.45",
+          "new": "cellular_jitter = 1\\.0"
+        }
+      ],
+      "tests": {
+        "hit": [
+          {
+            "a.tres": "[gd_resource type=\"FastNoiseLite\" format=3]\n\n[resource]\nnoise_type = 2\nseed = 7\n"
+          }
+        ],
+        "miss": [
+          {
+            "a.tres": "[gd_resource type=\"FastNoiseLite\" format=3]\n\n[resource]\nnoise_type = 2\ncellular_jitter = 1.0\n"
+          },
+          {
+            "a.tres": "[gd_resource type=\"FastNoiseLite\" format=3]\n\n[resource]\nseed = 7\n"
+          }
+        ]
+      }
+    },
+    {
+      "id": "audio-randomizer-defaults",
+      "title": "AudioStreamRandomizer stops varying the sound by default",
+      "changed": "4.2",
+      "undocumented": true,
+      "match": [
+        {
+          "object": "AudioStreamRandomizer",
+          "lacks": [
+            "random_pitch"
+          ]
+        },
+        {
+          "object": "AudioStreamRandomizer",
+          "lacks": [
+            "random_volume_offset_db"
+          ]
+        }
+      ],
+      "fix": "Set `random_pitch = 1.1` and `random_volume_offset_db = 5.0` to keep the old variation.",
+      "sources": [
+        {
+          "title": "Godot 4.2 source",
+          "url": "https://github.com/godotengine/godot/blob/4.2-stable/servers/audio/audio_stream.h"
+        },
+        {
+          "title": "AudioStreamRandomizer class reference",
+          "url": "https://docs.godotengine.org/en/stable/classes/class_audiostreamrandomizer.html"
+        }
+      ],
+      "evidence": [
+        {
+          "class": "AudioStreamRandomizer",
+          "default": [
+            "random_pitch",
+            "1.1",
+            "1.0"
+          ]
+        },
+        {
+          "class": "AudioStreamRandomizer",
+          "default": [
+            "random_volume_offset_db",
+            "5.0",
+            "0.0"
+          ]
+        },
+        {
+          "file": "servers/audio/audio_stream.h",
+          "old": "random_pitch_scale = 1\\.1f",
+          "new": "random_pitch_scale = 1\\.0f"
+        }
+      ],
+      "tests": {
+        "hit": [
+          {
+            "a.tres": "[gd_resource type=\"AudioStreamRandomizer\" format=3]\n\n[resource]\nstreams_count = 0\n"
+          }
+        ],
+        "miss": [
+          {
+            "a.tres": "[gd_resource type=\"AudioStreamRandomizer\" format=3]\n\n[resource]\nrandom_pitch = 1.3\nrandom_volume_offset_db = 2.0\n"
+          }
+        ]
+      }
+    },
+    {
+      "id": "navmesh-edge-length",
+      "title": "Navigation meshes bake without a maximum edge length",
+      "changed": "4.2",
+      "undocumented": true,
+      "match": [
+        {
+          "object": "NavigationMesh",
+          "lacks": [
+            "edge_max_length"
+          ]
+        }
+      ],
+      "fix": "Set `edge_max_length = 12.0` before you bake again. Meshes that are already baked stay as they are.",
+      "sources": [
+        {
+          "title": "Godot 4.2 source",
+          "url": "https://github.com/godotengine/godot/blob/4.2-stable/scene/resources/navigation_mesh.h"
+        },
+        {
+          "title": "NavigationMesh class reference",
+          "url": "https://docs.godotengine.org/en/stable/classes/class_navigationmesh.html"
+        }
+      ],
+      "evidence": [
+        {
+          "class": "NavigationMesh",
+          "default": [
+            "edge_max_length",
+            "12.0",
+            "0.0"
+          ]
+        },
+        {
+          "file": "scene/resources/navigation_mesh.h",
+          "old": "edge_max_length = 12\\.0f",
+          "new": "edge_max_length = 0\\.0f"
+        }
+      ],
+      "tests": {
+        "hit": [
+          {
+            "a.tres": "[gd_resource type=\"NavigationMesh\" format=3]\n\n[resource]\nagent_radius = 0.5\n"
+          }
+        ],
+        "miss": [
+          {
+            "a.tres": "[gd_resource type=\"NavigationMesh\" format=3]\n\n[resource]\nedge_max_length = 4.0\n"
+          }
+        ]
+      }
+    },
+    {
+      "id": "font-outline-color",
+      "title": "Text outlines turn from white to black",
+      "changed": "4.3",
+      "unless": [
+        {
+          "setting": "gui/theme/custom"
+        }
+      ],
+      "match": [
+        {
+          "object": [
+            "Label",
+            "RichTextLabel",
+            "Button",
+            "LineEdit",
+            "TextEdit",
+            "LinkButton",
+            "ProgressBar",
+            "ItemList",
+            "Tree",
+            "TabBar",
+            "TabContainer"
+          ],
+          "has": {
+            "theme_override_constants/outline_size": "^[1-9]"
+          },
+          "lacks": [
+            "theme_override_colors/font_outline_color"
+          ]
+        }
+      ],
+      "fix": "Set the font_outline_color override to white if that is what you had.",
+      "sources": [
+        {
+          "title": "Upgrading to Godot 4.3",
+          "url": "https://docs.godotengine.org/en/stable/tutorials/migrating/upgrading_to_godot_4.3.html"
+        }
+      ],
+      "evidence": [
+        {
+          "class": "Label",
+          "default": [
+            "theme/color/font_outline_color",
+            "Color(1, 1, 1, 1)",
+            "Color(0, 0, 0, 1)"
+          ]
+        }
+      ],
+      "tests": {
+        "hit": [
+          {
+            "a.tscn": "[gd_scene format=3]\n\n[node name=\"Label\" type=\"Label\"]\ntheme_override_constants/outline_size = 4\n"
+          }
+        ],
+        "miss": [
+          {
+            "a.tscn": "[gd_scene format=3]\n\n[node name=\"Label\" type=\"Label\"]\ntheme_override_constants/outline_size = 4\ntheme_override_colors/font_outline_color = Color(1, 0, 0, 1)\n"
+          },
+          {
+            "a.tscn": "[gd_scene format=3]\n\n[node name=\"Label\" type=\"Label\"]\n"
+          }
+        ]
+      }
+    },
+    {
+      "id": "shader-reverse-z",
+      "title": "Full-screen shaders end up at the wrong depth",
+      "changed": "4.3",
+      "match": [
+        {
+          "text": "POSITION\\s*=\\s*vec4\\s*\\(\\s*VERTEX\\s*,\\s*1(\\.0*)?\\s*\\)"
+        },
+        {
+          "text": "POSITION\\s*=\\s*vec4\\s*\\(\\s*VERTEX\\.xy\\s*,\\s*(0|0\\.0*|-1|-1\\.0*)\\s*,"
+        }
+      ],
+      "fix": "The near plane is now 1 and the far plane 0. Write `POSITION = vec4(VERTEX.xy, 1.0, 1.0);`.",
+      "sources": [
+        {
+          "title": "Upgrading to Godot 4.3",
+          "url": "https://docs.godotengine.org/en/stable/tutorials/migrating/upgrading_to_godot_4.3.html"
+        },
+        {
+          "title": "Introducing Reverse Z",
+          "url": "https://godotengine.org/article/introducing-reverse-z/"
+        }
+      ],
+      "evidence": [
+        {
+          "file": "core/math/projection.cpp",
+          "new": "p_reverse_z"
+        }
+      ],
+      "tests": {
+        "hit": [
+          {
+            "a.gdshader": "shader_type spatial;\nvoid vertex() {\n\tPOSITION = vec4(VERTEX, 1.0);\n}"
+          }
+        ],
+        "miss": [
+          {
+            "a.gdshader": "shader_type spatial;\nvoid vertex() {\n\tPOSITION = vec4(VERTEX.xy, 1.0, 1.0);\n}"
+          }
+        ]
+      }
+    },
+    {
+      "id": "auto-translate-inherit",
+      "title": "Child nodes now follow auto_translate of their parent",
+      "changed": "4.3",
+      "when": [
+        {
+          "setting": "internationalization/locale/translations"
+        }
+      ],
+      "match": [
+        {
+          "object": "Control",
+          "has": {
+            "auto_translate": "^false$"
+          },
+          "parentOf": "Control"
+        },
+        {
+          "object": "Window",
+          "has": {
+            "auto_translate": "^false$"
+          },
+          "parentOf": "Control"
+        }
+      ],
+      "fix": "auto_translate = false used to affect one node. Set auto_translate_mode = 1 (Always) on children that must still be translated.",
+      "sources": [
+        {
+          "title": "Upgrading to Godot 4.3",
+          "url": "https://docs.godotengine.org/en/stable/tutorials/migrating/upgrading_to_godot_4.3.html"
+        }
+      ],
+      "evidence": [
+        {
+          "class": "Node",
+          "added": [
+            "auto_translate_mode"
+          ]
+        }
+      ],
+      "tests": {
+        "hit": [
+          {
+            "project.godot": "config_version=5\n[internationalization]\nlocale/translations=PackedStringArray(\"res://de.translation\")\n",
+            "a.tscn": "[gd_scene format=3]\n\n[node name=\"Panel\" type=\"Panel\"]\nauto_translate = false\n\n[node name=\"Label\" type=\"Label\" parent=\".\"]\n"
+          }
+        ],
+        "miss": [
+          {
+            "project.godot": "config_version=5\n[internationalization]\nlocale/translations=PackedStringArray(\"res://de.translation\")\n",
+            "a.tscn": "[gd_scene format=3]\n\n[node name=\"Panel\" type=\"Panel\"]\n\n[node name=\"L\" type=\"Label\" parent=\".\"]\nauto_translate = false\n"
+          }
+        ]
+      }
+    },
+    {
+      "id": "decal-modulate",
+      "title": "Decals with a modulate color get darker",
+      "changed": "4.3",
+      "match": [
+        {
+          "object": "Decal",
+          "has": {
+            "modulate": true
+          }
+        }
+      ],
+      "fix": "The color is now treated as sRGB like everywhere else. Pick the color again by eye.",
+      "sources": [
+        {
+          "title": "Upgrading to Godot 4.3",
+          "url": "https://docs.godotengine.org/en/stable/tutorials/migrating/upgrading_to_godot_4.3.html"
+        }
+      ],
+      "evidence": [
+        {
+          "file": "servers/rendering/renderer_rd/storage_rd/texture_storage.cpp",
+          "old": "Color modulate = decal->modulate;",
+          "new": "decal->modulate\\.srgb_to_linear"
+        }
+      ],
+      "tests": {
+        "hit": [
+          {
+            "a.tscn": "[gd_scene format=3]\n\n[node name=\"Decal\" type=\"Decal\"]\nmodulate = Color(1, 0.5, 0.2, 1)\n"
+          }
+        ],
+        "miss": [
+          {
+            "a.tscn": "[gd_scene format=3]\n\n[node name=\"Decal\" type=\"Decal\"]\n"
+          }
+        ]
+      }
+    },
+    {
+      "id": "directional-light-specular",
+      "title": "Highlights from the sun get twice as strong",
+      "changed": "4.4",
+      "undocumented": true,
+      "match": [
+        {
+          "object": "DirectionalLight3D",
+          "lacks": [
+            "light_specular"
+          ]
+        }
+      ],
+      "fix": "The default of light_specular on DirectionalLight3D went from 0.5 to 1. Set `light_specular = 0.5` to keep the look.",
+      "sources": [
+        {
+          "title": "Godot 4.4 source",
+          "url": "https://github.com/godotengine/godot/blob/4.4-stable/scene/3d/light_3d.cpp"
+        },
+        {
+          "title": "DirectionalLight3D class reference",
+          "url": "https://docs.godotengine.org/en/stable/classes/class_directionallight3d.html"
+        }
+      ],
+      "evidence": [
+        {
+          "class": "Light3D",
+          "default": [
+            "light_specular",
+            "0.5",
+            "1.0"
+          ]
+        },
+        {
+          "file": "scene/3d/light_3d.cpp",
+          "new": "set_param\\(PARAM_SPECULAR, 1\\.0\\)"
+        }
+      ],
+      "tests": {
+        "hit": [
+          {
+            "a.tscn": "[gd_scene format=3]\n\n[node name=\"DirectionalLight3D\" type=\"DirectionalLight3D\"]\nshadow_enabled = true\n"
+          }
+        ],
+        "miss": [
+          {
+            "a.tscn": "[gd_scene format=3]\n\n[node name=\"DirectionalLight3D\" type=\"DirectionalLight3D\"]\nlight_specular = 0.5\n"
+          },
+          {
+            "a.tscn": "[gd_scene format=3]\n\n[node name=\"OmniLight3D\" type=\"OmniLight3D\"]\n"
+          }
+        ]
+      }
+    },
+    {
+      "id": "navmesh-parsed-geometry",
+      "title": "Navigation meshes are baked from collision shapes too",
+      "changed": "4.4",
+      "undocumented": true,
+      "match": [
+        {
+          "object": "NavigationMesh",
+          "lacks": [
+            "geometry_parsed_geometry_type"
+          ]
+        }
+      ],
+      "fix": "The default went from mesh instances to both. Set `geometry_parsed_geometry_type = 0` before you bake again to keep it.",
+      "sources": [
+        {
+          "title": "Godot 4.4 source",
+          "url": "https://github.com/godotengine/godot/blob/4.4-stable/scene/resources/navigation_mesh.h"
+        },
+        {
+          "title": "NavigationMesh class reference",
+          "url": "https://docs.godotengine.org/en/stable/classes/class_navigationmesh.html"
+        }
+      ],
+      "evidence": [
+        {
+          "class": "NavigationMesh",
+          "default": [
+            "geometry_parsed_geometry_type",
+            "0",
+            "2"
+          ]
+        },
+        {
+          "file": "scene/resources/navigation_mesh.h",
+          "old": "parsed_geometry_type = PARSED_GEOMETRY_MESH_INSTANCES",
+          "new": "parsed_geometry_type = PARSED_GEOMETRY_BOTH"
+        }
+      ],
+      "tests": {
+        "hit": [
+          {
+            "a.tres": "[gd_resource type=\"NavigationMesh\" format=3]\n\n[resource]\nagent_radius = 0.5\n"
+          }
+        ],
+        "miss": [
+          {
+            "a.tres": "[gd_resource type=\"NavigationMesh\" format=3]\n\n[resource]\ngeometry_parsed_geometry_type = 1\n"
+          }
+        ]
+      }
+    },
+    {
+      "id": "curve-range",
+      "title": "Curve points are clamped between min_value and max_value",
+      "changed": "4.4",
+      "unlessFile": [
+        {
+          "member": [
+            "max_value",
+            "min_value"
+          ],
+          "on": "Curve",
+          "written": true
+        }
+      ],
+      "match": [
+        {
+          "member": "add_point",
+          "on": "Curve",
+          "args": [
+            {
+              "index": 0,
+              "matches": "^Vector2\\([^,]+,(-[^,]*[1-9][^,]*|1\\.\\d*[1-9]\\d*|[2-9][\\d.]*|[1-9]\\d+[\\d.]*)\\)$"
+            }
+          ]
+        }
+      ],
+      "fix": "Set max_value (or min_value) before you add points outside 0 to 1.",
+      "sources": [
+        {
+          "title": "Upgrading to Godot 4.4",
+          "url": "https://docs.godotengine.org/en/stable/tutorials/migrating/upgrading_to_godot_4.4.html"
+        }
+      ],
+      "evidence": [
+        {
+          "file": "scene/resources/curve.cpp",
+          "new": "p_position\\.y = CLAMP\\(p_position\\.y, _min_value, _max_value\\)"
+        }
+      ],
+      "tests": {
+        "hit": [
+          "extends Node\nfunc _ready():\n\tvar c := Curve.new()\n\tc.add_point(Vector2(0, 5))"
+        ],
+        "miss": [
+          "extends Node\nfunc _ready():\n\tvar c := Curve.new()\n\tc.add_point(Vector2(0.5, 1.0))"
+        ]
+      }
+    },
+    {
+      "id": "motion-sensors-off",
+      "title": "Motion sensors are off until you turn them on",
+      "changed": "4.4",
+      "unless": [
+        {
+          "setting": "input_devices/sensors/enable_accelerometer"
+        },
+        {
+          "setting": "input_devices/sensors/enable_gravity"
+        },
+        {
+          "setting": "input_devices/sensors/enable_gyroscope"
+        },
+        {
+          "setting": "input_devices/sensors/enable_magnetometer"
+        }
+      ],
+      "match": [
+        {
+          "member": [
+            "get_accelerometer",
+            "get_gravity",
+            "get_gyroscope",
+            "get_magnetometer"
+          ],
+          "on": "Input"
+        }
+      ],
+      "fix": "Turn on the sensor in Project Settings, Input Devices > Sensors. Without it the call returns zero.",
+      "sources": [
+        {
+          "title": "Upgrading to Godot 4.4",
+          "url": "https://docs.godotengine.org/en/stable/tutorials/migrating/upgrading_to_godot_4.4.html"
+        }
+      ],
+      "evidence": [
+        {
+          "class": "ProjectSettings",
+          "added": [
+            "input_devices/sensors/enable_accelerometer",
+            "input_devices/sensors/enable_gyroscope"
+          ]
+        }
+      ],
+      "tests": {
+        "hit": [
+          "extends Node\nfunc _process(_d):\n\tprint(Input.get_accelerometer())"
+        ],
+        "miss": [
+          "extends CharacterBody3D\nfunc _process(_d):\n\tprint(get_gravity())"
+        ]
+      }
+    },
+    {
+      "id": "resource-duplicate-deep",
+      "title": "Resource.duplicate(true) no longer copies resources from other files",
+      "changed": "4.5",
+      "match": [
+        {
+          "member": "duplicate",
+          "on": "Resource",
+          "args": [
+            {
+              "index": 0,
+              "matches": "^true$"
+            }
+          ]
+        }
+      ],
+      "fix": "Call duplicate_deep(Resource.DEEP_DUPLICATE_ALL) if the copy must not share them.",
+      "sources": [
+        {
+          "title": "Upgrading to Godot 4.5",
+          "url": "https://docs.godotengine.org/en/stable/tutorials/migrating/upgrading_to_godot_4.5.html"
+        }
+      ],
+      "evidence": [
+        {
+          "class": "Resource",
+          "added": [
+            "duplicate_deep"
+          ]
+        }
+      ],
+      "tests": {
+        "hit": [
+          "extends Node\n@export var stats: Resource\nfunc _ready():\n\tstats = stats.duplicate(true)"
+        ],
+        "miss": [
+          "extends Node\nvar items := []\nfunc _ready():\n\titems = items.duplicate(true)",
+          "extends Node\n@export var stats: Resource\nfunc _ready():\n\tstats = stats.duplicate()"
+        ]
+      }
+    },
+    {
+      "id": "tilemap-body-coords",
+      "title": "get_coords_for_body_rid() returns a coarser cell",
+      "changed": "4.5",
+      "match": [
+        {
+          "member": "get_coords_for_body_rid",
+          "on": "TileMapLayer"
+        }
+      ],
+      "fix": "Cells now share physics bodies. Set `physics_quadrant_size = 1` on the TileMapLayer to get the exact cell back.",
+      "sources": [
+        {
+          "title": "Upgrading to Godot 4.5",
+          "url": "https://docs.godotengine.org/en/stable/tutorials/migrating/upgrading_to_godot_4.5.html"
+        }
+      ],
+      "evidence": [
+        {
+          "class": "TileMapLayer",
+          "added": [
+            "physics_quadrant_size"
+          ]
+        }
+      ],
+      "tests": {
+        "hit": [
+          "extends TileMapLayer\nfunc f(rid):\n\treturn get_coords_for_body_rid(rid)"
+        ],
+        "miss": [
+          "extends TileMap\nfunc f(rid):\n\treturn get_coords_for_body_rid(rid)"
+        ]
+      }
+    },
+    {
+      "id": "rich-text-image-size",
+      "title": "add_image() uses its percent flag for the width only",
+      "changed": "4.5",
+      "match": [
+        {
+          "member": "add_image",
+          "on": "RichTextLabel",
+          "args": [
+            {
+              "index": 9,
+              "matches": "^(?!false$)"
+            },
+            {
+              "index": 10,
+              "absent": true
+            }
+          ]
+        }
+      ],
+      "fix": "Pass the same value again as the next argument, which is the flag for the height.",
+      "sources": [
+        {
+          "title": "Upgrading to Godot 4.5",
+          "url": "https://docs.godotengine.org/en/stable/tutorials/migrating/upgrading_to_godot_4.5.html"
+        }
+      ],
+      "evidence": [
+        {
+          "class": "RichTextLabel",
+          "param": [
+            "add_image",
+            9,
+            "size_in_percent",
+            "width_in_percent"
+          ]
+        }
+      ],
+      "tests": {
+        "hit": [
+          "extends RichTextLabel\nfunc f(t):\n\tadd_image(t, 50, 50, Color.WHITE, 5, Rect2(), null, false, \"\", true)"
+        ],
+        "miss": [
+          "extends RichTextLabel\nfunc f(t):\n\tadd_image(t, 50, 50)"
+        ]
+      }
+    },
+    {
+      "id": "glow-defaults",
+      "title": "Glow gets brighter and softer",
+      "changed": "4.6",
+      "match": [
+        {
+          "object": "Environment",
+          "has": {
+            "glow_enabled": "^true$"
+          },
+          "lacks": [
+            "glow_blend_mode"
+          ]
+        },
+        {
+          "object": "Environment",
+          "has": {
+            "glow_enabled": "^true$"
+          },
+          "lacks": [
+            "glow_intensity"
+          ]
+        }
+      ],
+      "fix": "Four glow defaults changed, and the blend mode went from Soft Light to Screen. To keep the look, set glow_blend_mode = 2, glow_intensity = 0.8, glow_levels/2 = 0, /3 = 1, /4 = 0 and /5 = 1.",
+      "sources": [
+        {
+          "title": "Upgrading to Godot 4.6",
+          "url": "https://docs.godotengine.org/en/stable/tutorials/migrating/upgrading_to_godot_4.6.html"
+        }
+      ],
+      "evidence": [
+        {
+          "class": "Environment",
+          "default": [
+            "glow_blend_mode",
+            "2",
+            "1"
+          ]
+        },
+        {
+          "class": "Environment",
+          "default": [
+            "glow_intensity",
+            "0.8",
+            "0.3"
+          ]
+        }
+      ],
+      "tests": {
+        "hit": [
+          {
+            "a.tres": "[gd_resource type=\"Environment\" format=3]\n\n[resource]\nglow_enabled = true\n"
+          }
+        ],
+        "miss": [
+          {
+            "a.tres": "[gd_resource type=\"Environment\" format=3]\n\n[resource]\nglow_enabled = true\nglow_blend_mode = 0\nglow_intensity = 1.2\n"
+          },
+          {
+            "a.tres": "[gd_resource type=\"Environment\" format=3]\n\n[resource]\nssr_enabled = true\n"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ssr-depth-tolerance",
+      "title": "Screen-space reflections accept a larger depth difference",
+      "changed": "4.6",
+      "match": [
+        {
+          "object": "Environment",
+          "has": {
+            "ssr_enabled": "^true$"
+          },
+          "lacks": [
+            "ssr_depth_tolerance"
+          ]
+        }
+      ],
+      "fix": "Set `ssr_depth_tolerance = 0.2` to keep the old reflections.",
+      "sources": [
+        {
+          "title": "Upgrading to Godot 4.6",
+          "url": "https://docs.godotengine.org/en/stable/tutorials/migrating/upgrading_to_godot_4.6.html"
+        }
+      ],
+      "evidence": [
+        {
+          "class": "Environment",
+          "default": [
+            "ssr_depth_tolerance",
+            "0.2",
+            "0.5"
+          ]
+        }
+      ],
+      "tests": {
+        "hit": [
+          {
+            "a.tres": "[gd_resource type=\"Environment\" format=3]\n\n[resource]\nssr_enabled = true\n"
+          }
+        ],
+        "miss": [
+          {
+            "a.tres": "[gd_resource type=\"Environment\" format=3]\n\n[resource]\nssr_enabled = true\nssr_depth_tolerance = 0.2\n"
+          }
+        ]
+      }
+    },
+    {
+      "id": "mesh-skeleton-path",
+      "title": "Skinned meshes lose their skeleton",
+      "changed": "4.6",
+      "unless": [
+        {
+          "setting": "animation/compatibility/default_parent_skeleton_in_mesh_instance_3d",
+          "matches": "true"
+        }
+      ],
+      "match": [
+        {
+          "object": "MeshInstance3D",
+          "has": {
+            "skin": true
+          },
+          "lacks": [
+            "skeleton"
+          ],
+          "parent": "Skeleton3D"
+        }
+      ],
+      "fix": "The default of MeshInstance3D.skeleton went from the parent to nothing. Set `skeleton = NodePath(\"..\")`, or turn on animation/compatibility/default_parent_skeleton_in_mesh_instance_3d.",
+      "sources": [
+        {
+          "title": "Upgrading to Godot 4.6",
+          "url": "https://docs.godotengine.org/en/stable/tutorials/migrating/upgrading_to_godot_4.6.html"
+        }
+      ],
+      "evidence": [
+        {
+          "class": "MeshInstance3D",
+          "default": [
+            "skeleton",
+            "NodePath(\"..\")",
+            "NodePath(\"\")"
+          ]
+        }
+      ],
+      "tests": {
+        "hit": [
+          {
+            "a.tscn": "[gd_scene format=3]\n\n[node name=\"Skeleton3D\" type=\"Skeleton3D\"]\n\n[node name=\"Body\" type=\"MeshInstance3D\" parent=\".\"]\nskin = SubResource(\"s\")\n"
+          }
+        ],
+        "miss": [
+          {
+            "a.tscn": "[gd_scene format=3]\n\n[node name=\"Skeleton3D\" type=\"Skeleton3D\"]\n\n[node name=\"Body\" type=\"MeshInstance3D\" parent=\".\"]\nskin = SubResource(\"s\")\nskeleton = NodePath(\"..\")\n"
+          }
+        ]
+      }
+    },
+    {
+      "id": "astar-blocked-start",
+      "title": "AStar returns an empty path when the start is blocked",
+      "changed": "4.6",
+      "whenFile": [
+        {
+          "member": [
+            "set_point_solid",
+            "set_point_disabled",
+            "fill_solid_region"
+          ],
+          "on": [
+            "AStarGrid2D",
+            "AStar2D",
+            "AStar3D"
+          ]
+        }
+      ],
+      "match": [
+        {
+          "member": [
+            "get_id_path",
+            "get_point_path"
+          ],
+          "on": [
+            "AStarGrid2D",
+            "AStar2D",
+            "AStar3D"
+          ]
+        }
+      ],
+      "fix": "Before, a path could begin on a solid or disabled point, for example under the unit that is moving. Unblock the start first, then ask for the path.",
+      "sources": [
+        {
+          "title": "Upgrading to Godot 4.6",
+          "url": "https://docs.godotengine.org/en/stable/tutorials/migrating/upgrading_to_godot_4.6.html"
+        }
+      ],
+      "evidence": [
+        {
+          "file": "core/math/a_star_grid_2d.cpp",
+          "new": "p_begin_point->solid"
+        }
+      ],
+      "tests": {
+        "hit": [
+          "extends Node\nvar grid := AStarGrid2D.new()\nfunc f(a, b):\n\tgrid.set_point_solid(a, true)\n\treturn grid.get_id_path(a, b)"
+        ],
+        "miss": [
+          "extends Node\nvar grid := AStarGrid2D.new()\nfunc f(a, b):\n\treturn grid.get_id_path(a, b)"
+        ]
+      }
+    },
+    {
+      "id": "audio-area-mask",
+      "title": "Areas no longer redirect the sound of audio players",
+      "changed": "4.7",
+      "when": [
+        {
+          "object": [
+            "Area2D",
+            "Area3D"
+          ],
+          "has": {
+            "audio_bus_override": "^true$"
+          }
+        }
+      ],
+      "match": [
+        {
+          "object": [
+            "AudioStreamPlayer2D",
+            "AudioStreamPlayer3D"
+          ],
+          "lacks": [
+            "area_mask"
+          ]
+        }
+      ],
+      "fix": "The default area_mask went from 1 to 0. Set `area_mask = 1` on players that should use the bus of an Area.",
+      "sources": [
+        {
+          "title": "Upgrading to Godot 4.7",
+          "url": "https://docs.godotengine.org/en/stable/tutorials/migrating/upgrading_to_godot_4.7.html"
+        }
+      ],
+      "evidence": [
+        {
+          "class": "AudioStreamPlayer3D",
+          "default": [
+            "area_mask",
+            "1",
+            "0"
+          ]
+        }
+      ],
+      "tests": {
+        "hit": [
+          {
+            "a.tscn": "[gd_scene format=3]\n\n[node name=\"R\" type=\"Node3D\"]\n\n[node name=\"Cave\" type=\"Area3D\" parent=\".\"]\naudio_bus_override = true\naudio_bus_name = &\"Echo\"\n\n[node name=\"Steps\" type=\"AudioStreamPlayer3D\" parent=\".\"]\n"
+          }
+        ],
+        "miss": [
+          {
+            "a.tscn": "[gd_scene format=3]\n\n[node name=\"R\" type=\"Node3D\"]\n\n[node name=\"Steps\" type=\"AudioStreamPlayer3D\" parent=\".\"]\n"
+          }
+        ]
+      }
+    },
+    {
+      "id": "look-at-relative",
+      "title": "LookAtModifier3D works in absolute space by default",
+      "changed": "4.7",
+      "match": [
+        {
+          "object": "LookAtModifier3D",
+          "lacks": [
+            "relative"
+          ]
+        }
+      ],
+      "fix": "Set `relative = true` to keep the old result.",
+      "sources": [
+        {
+          "title": "Upgrading to Godot 4.7",
+          "url": "https://docs.godotengine.org/en/stable/tutorials/migrating/upgrading_to_godot_4.7.html"
+        }
+      ],
+      "evidence": [
+        {
+          "class": "LookAtModifier3D",
+          "default": [
+            "relative",
+            "true",
+            "false"
+          ]
+        }
+      ],
+      "tests": {
+        "hit": [
+          {
+            "a.tscn": "[gd_scene format=3]\n\n[node name=\"LookAtModifier3D\" type=\"LookAtModifier3D\"]\n"
+          }
+        ],
+        "miss": [
+          {
+            "a.tscn": "[gd_scene format=3]\n\n[node name=\"LookAtModifier3D\" type=\"LookAtModifier3D\"]\nrelative = false\n"
+          }
+        ]
+      }
+    },
+    {
+      "id": "input-device-zero",
+      "title": "Mouse and keyboard no longer have device number 0",
+      "changed": "4.7",
+      "match": [
+        {
+          "member": "device",
+          "on": [
+            "InputEventMouse",
+            "InputEventKey",
+            "InputEvent"
+          ],
+          "after": "^(==|!=) 0"
+        }
+      ],
+      "fix": "Check the type of the event, or compare with InputEvent.DEVICE_ID_MOUSE and InputEvent.DEVICE_ID_KEYBOARD.",
+      "sources": [
+        {
+          "title": "Upgrading to Godot 4.7",
+          "url": "https://docs.godotengine.org/en/stable/tutorials/migrating/upgrading_to_godot_4.7.html"
+        }
+      ],
+      "evidence": [
+        {
+          "class": "InputEvent",
+          "added": [
+            "DEVICE_ID_MOUSE",
+            "DEVICE_ID_KEYBOARD"
+          ]
+        }
+      ],
+      "tests": {
+        "hit": [
+          "extends Node\nfunc _input(event):\n\tif event.device == 0:\n\t\tpass"
+        ],
+        "miss": [
+          "extends Node\nfunc _input(event):\n\tif event.device == player:\n\t\tpass"
+        ]
+      }
+    },
+    {
+      "id": "antialiased-line-width",
+      "title": "Antialiased lines get thinner",
+      "changed": "4.7",
+      "match": [
+        {
+          "member": "draw_line",
+          "on": "CanvasItem",
+          "args": [
+            {
+              "index": 4,
+              "matches": "^true$"
+            }
+          ]
+        },
+        {
+          "member": "draw_polyline",
+          "on": "CanvasItem",
+          "args": [
+            {
+              "index": 3,
+              "matches": "^true$"
+            }
+          ]
+        },
+        {
+          "member": "draw_arc",
+          "on": "CanvasItem",
+          "args": [
+            {
+              "index": 7,
+              "matches": "^true$"
+            }
+          ]
+        }
+      ],
+      "fix": "The soft edge no longer adds to the width. Raise the width a little where it matters.",
+      "sources": [
+        {
+          "title": "Upgrading to Godot 4.7",
+          "url": "https://docs.godotengine.org/en/stable/tutorials/migrating/upgrading_to_godot_4.7.html"
+        }
+      ],
+      "evidence": [
+        {
+          "file": "servers/rendering/renderer_canvas_cull.cpp",
+          "new": "Compensate the width added by the antialiasing feather"
+        }
+      ],
+      "tests": {
+        "hit": [
+          "extends Node2D\nfunc _draw():\n\tdraw_line(Vector2.ZERO, Vector2.ONE, Color.RED, 2.0, true)"
+        ],
+        "miss": [
+          "extends Node2D\nfunc _draw():\n\tdraw_line(Vector2.ZERO, Vector2.ONE, Color.RED, 2.0)"
+        ]
+      }
+    },
+    {
+      "id": "jolt-world-boundary",
+      "title": "World boundaries flip to the other side with Jolt",
+      "changed": "4.7",
+      "when": [
+        {
+          "setting": "physics/3d/physics_engine",
+          "matches": "Jolt"
+        }
+      ],
+      "match": [
+        {
+          "object": "WorldBoundaryShape3D",
+          "has": {
+            "plane": "Plane\\([^)]*,\\s*-?(?!0(\\.0*)?\\))[\\d.]+\\)$"
+          }
+        }
+      ],
+      "fix": "Change the sign of plane.d. Jolt now reads it the way Godot does.",
+      "sources": [
+        {
+          "title": "Upgrading to Godot 4.7",
+          "url": "https://docs.godotengine.org/en/stable/tutorials/migrating/upgrading_to_godot_4.7.html"
+        }
+      ],
+      "evidence": [
+        {
+          "file": "modules/jolt_physics/misc/jolt_type_conversions.h",
+          "new": "\\(float\\)-p_plane\\.d"
+        }
+      ],
+      "tests": {
+        "hit": [
+          {
+            "project.godot": "config_version=5\n[physics]\n3d/physics_engine=\"Jolt Physics\"\n",
+            "a.tres": "[gd_resource type=\"WorldBoundaryShape3D\" format=3]\n\n[resource]\nplane = Plane(0, 1, 0, 2)\n"
+          }
+        ],
+        "miss": [
+          {
+            "project.godot": "config_version=5\n[physics]\n3d/physics_engine=\"Jolt Physics\"\n",
+            "a.tres": "[gd_resource type=\"WorldBoundaryShape3D\" format=3]\n\n[resource]\nplane = Plane(0, 1, 0, 0)\n"
+          },
+          {
+            "a.tres": "[gd_resource type=\"WorldBoundaryShape3D\" format=3]\n\n[resource]\nplane = Plane(0, 1, 0, 2)\n"
+          }
+        ]
+      }
+    },
+    {
+      "id": "fullscreen-shortcut",
+      "title": "Alt+Enter toggles fullscreen by itself",
+      "changed": "4.8",
+      "unless": [
+        {
+          "setting": "display/window/size/enable_toggle_fullscreen_shortcut",
+          "matches": "false"
+        }
+      ],
+      "match": [
+        {
+          "setting": "input/*",
+          "matches": "\"alt_pressed\":true[^)]*\"(physical_)?keycode\":4194309"
+        }
+      ],
+      "fix": "Remove your own handling of Alt+Enter, or turn off display/window/size/enable_toggle_fullscreen_shortcut. Both at once cancel each other out.",
+      "sources": [
+        {
+          "title": "Upgrading to Godot 4.8",
+          "url": "https://docs.godotengine.org/en/stable/tutorials/migrating/upgrading_to_godot_4.8.html"
+        }
+      ],
+      "evidence": [
+        {
+          "file": "core/input/input_map.cpp",
+          "new": "ui_toggle_fullscreen"
+        }
+      ],
+      "tests": {
+        "hit": [
+          {
+            "project.godot": "config_version=5\n[input]\ntoggle_fullscreen={\"events\": [Object(InputEventKey,\"alt_pressed\":true,\"shift_pressed\":false,\"keycode\":4194309,\"physical_keycode\":0)]}\n"
+          }
+        ],
+        "miss": [
+          {
+            "project.godot": "config_version=5\n[input]\ntoggle_fullscreen={\"events\": [Object(InputEventKey,\"alt_pressed\":false,\"shift_pressed\":false,\"keycode\":4194342,\"physical_keycode\":0)]}\n"
+          }
+        ]
+      }
+    },
+    {
+      "id": "tilemap-node",
+      "title": "TileMap is replaced by TileMapLayer",
+      "deprecated": "4.3",
+      "match": [
+        {
+          "object": "TileMap"
+        },
+        {
+          "type": "TileMap"
+        }
+      ],
+      "fix": "It still works. When you have time, select the node and use the TileMap panel, Extract TileMap layers as individual TileMapLayer nodes.",
+      "sources": [
+        {
+          "title": "Upgrading to Godot 4.3",
+          "url": "https://docs.godotengine.org/en/stable/tutorials/migrating/upgrading_to_godot_4.3.html"
+        }
+      ],
+      "evidence": [
+        {
+          "class": "TileMap",
+          "deprecated": true
+        }
+      ],
+      "tests": {
+        "hit": [
+          {
+            "a.tscn": "[gd_scene format=3]\n\n[node name=\"TileMap\" type=\"TileMap\"]\n"
+          }
+        ],
+        "miss": [
+          {
+            "a.tscn": "[gd_scene format=3]\n\n[node name=\"TileMapLayer\" type=\"TileMapLayer\"]\n"
+          }
+        ]
+      }
+    },
+    {
+      "id": "animation-player-active",
+      "title": "AnimationPlayer properties moved to AnimationMixer",
+      "deprecated": "4.2",
+      "match": [
+        {
+          "member": [
+            "playback_active",
+            "method_call_mode",
+            "playback_process_mode"
+          ],
+          "on": "AnimationPlayer"
+        }
+      ],
+      "fix": "playback_active is now active, method_call_mode is callback_mode_method and playback_process_mode is callback_mode_process.",
+      "sources": [
+        {
+          "title": "Upgrading to Godot 4.2",
+          "url": "https://docs.godotengine.org/en/stable/tutorials/migrating/upgrading_to_godot_4.2.html"
+        }
+      ],
+      "evidence": [
+        {
+          "class": "AnimationPlayer",
+          "gone": [
+            "playback_active",
+            "method_call_mode",
+            "playback_process_mode"
+          ]
+        }
+      ],
+      "tests": {
+        "hit": [
+          "extends AnimationPlayer\nfunc _ready():\n\tplayback_active = false"
+        ],
+        "miss": [
+          "extends AnimationPlayer\nfunc _ready():\n\tactive = false"
+        ]
+      }
+    },
+    {
+      "id": "blend-space-sync",
+      "title": "Blend spaces have sync modes instead of an on/off sync",
+      "changed": "4.7",
+      "match": [
+        {
+          "object": [
+            "AnimationNodeBlendSpace1D",
+            "AnimationNodeBlendSpace2D"
+          ],
+          "has": {
+            "sync": "^true$"
+          }
+        }
+      ],
+      "fix": "Look at sync_mode if animations no longer blend as before.",
+      "sources": [
+        {
+          "title": "Upgrading to Godot 4.7",
+          "url": "https://docs.godotengine.org/en/stable/tutorials/migrating/upgrading_to_godot_4.7.html"
+        }
+      ],
+      "evidence": [
+        {
+          "class": "AnimationNodeBlendSpace2D",
+          "added": [
+            "sync_mode"
+          ]
+        }
+      ],
+      "tests": {
+        "hit": [
+          {
+            "a.tres": "[gd_resource type=\"AnimationNodeBlendSpace2D\" format=3]\n\n[resource]\nsync = true\n"
+          }
+        ],
+        "miss": [
+          {
+            "a.tres": "[gd_resource type=\"AnimationNodeBlendSpace2D\" format=3]\n\n[resource]\n\n"
+          }
+        ]
+      }
+    }
+  ]
+}
