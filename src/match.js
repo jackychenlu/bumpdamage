@@ -8,12 +8,9 @@ const list = (value) => (Array.isArray(value) ? value : value === undefined ? []
  *   removed:    first version without it, or where it no longer compiles  -> 'breaks'
  *   changed:    same code, other result                                   -> 'changes'
  *   deprecated: still works, on its way out                               -> 'deprecated'
- *
- * `until` is the version that brought the old behavior back.
  */
 export function stageBetween(rule, from, to) {
   const crossed = (v) => v !== undefined && compareVersions(from, v) < 0 && compareVersions(to, v) >= 0;
-  if (rule.until && compareVersions(to, rule.until) >= 0) return null;
   if (crossed(rule.removed)) return { stage: 'breaks', since: rule.removed };
   const changed = list(rule.changed).find(crossed);
   if (changed) return { stage: 'changes', since: changed };
@@ -44,7 +41,7 @@ export function matchFact(matcher, fact, types) {
       return fact.sure ? 'sure' : 'likely';
     }
     case 'define':
-      return matcher.define !== undefined && list(matcher.define).includes(fact.name) && list(matcher.on).some((t) => types.isA(fact.owner, t)) && (matcher.returns === undefined || matcher.returns === fact.returns) ? 'sure' : null;
+      return matcher.define !== undefined && list(matcher.define).includes(fact.name) && list(matcher.on).some((t) => types.isA(fact.owner, t)) ? 'sure' : null;
     case 'type':
     case 'extends':
       return matcher.type !== undefined && list(matcher.type).includes(fact.name) && !types.isProject(fact.name) && (matcher.generic === undefined || matcher.generic === Boolean(fact.generic)) && (!matcher.madeFrom || new RegExp(matcher.madeFrom).test(fact.madeFrom ?? '')) ? 'sure' : null;

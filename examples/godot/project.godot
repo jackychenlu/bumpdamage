@@ -1,0 +1,7 @@
+config_version=5
+
+[application]
+
+config/name="Marble Alarm"
+run/main_scene="res://kitchen.tscn"
+config/features=PackedStringArray("4.3", "Forward Plus")

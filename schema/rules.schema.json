@@ -1,0 +1,464 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "bumpdamage rules for one engine",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "engine": {
+      "enum": [
+        "godot",
+        "unity"
+      ]
+    },
+    "oldest": {
+      "type": "string",
+      "description": "First version whose changes are covered"
+    },
+    "latest": {
+      "type": "string",
+      "description": "Newest release that the rules were checked against"
+    },
+    "types": {
+      "type": "object",
+      "description": "Classes that the generated list in data/ lacks",
+      "additionalProperties": {
+        "type": "object"
+      }
+    },
+    "rules": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/rule"
+      }
+    }
+  },
+  "required": [
+    "engine",
+    "oldest",
+    "latest",
+    "rules"
+  ],
+  "definitions": {
+    "names": {
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        }
+      ]
+    },
+    "matcher": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "member": {
+          "allOf": [
+            {
+              "$ref": "#/definitions/names"
+            }
+          ],
+          "description": "Name of a property or method"
+        },
+        "on": {
+          "allOf": [
+            {
+              "$ref": "#/definitions/names"
+            }
+          ],
+          "description": "Class it has to be used on, children of that class included"
+        },
+        "notOn": {
+          "allOf": [
+            {
+              "$ref": "#/definitions/names"
+            }
+          ],
+          "description": "Exceptions to `on`"
+        },
+        "called": {
+          "type": "boolean",
+          "description": "true: only calls. false: only without parentheses"
+        },
+        "written": {
+          "type": "boolean",
+          "description": "Only where a value is assigned"
+        },
+        "args": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "index": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "kind": {
+                "$ref": "#/definitions/names"
+              },
+              "matches": {
+                "type": "string",
+                "format": "regex"
+              },
+              "absent": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "index"
+            ]
+          }
+        },
+        "after": {
+          "type": "string",
+          "format": "regex",
+          "description": "The two tokens that follow, separated by a space"
+        },
+        "loose": {
+          "type": "boolean",
+          "description": "Also report when the type is unknown. The finding becomes 'likely'"
+        },
+        "define": {
+          "allOf": [
+            {
+              "$ref": "#/definitions/names"
+            }
+          ],
+          "description": "A method that the project overrides, together with `on`"
+        },
+        "type": {
+          "allOf": [
+            {
+              "$ref": "#/definitions/names"
+            }
+          ],
+          "description": "A class name in the code"
+        },
+        "generic": {
+          "type": "boolean",
+          "description": "true: only Name<T>. false: only without <T>"
+        },
+        "madeFrom": {
+          "type": "string",
+          "format": "regex",
+          "description": "First argument of new Name(...)"
+        },
+        "using": {
+          "allOf": [
+            {
+              "$ref": "#/definitions/names"
+            }
+          ],
+          "description": "Namespace of a using line"
+        },
+        "symbol": {
+          "allOf": [
+            {
+              "$ref": "#/definitions/names"
+            }
+          ],
+          "description": "Name in an #if line"
+        },
+        "attribute": {
+          "allOf": [
+            {
+              "$ref": "#/definitions/names"
+            }
+          ],
+          "description": "C# attribute"
+        },
+        "target": {
+          "allOf": [
+            {
+              "$ref": "#/definitions/names"
+            }
+          ],
+          "description": "What the attribute stands on: field, property or method"
+        },
+        "text": {
+          "type": "string",
+          "format": "regex",
+          "description": "A line of shader code"
+        },
+        "file": {
+          "type": "string",
+          "format": "regex",
+          "description": "Path of a file"
+        },
+        "content": {
+          "type": "string",
+          "format": "regex",
+          "description": "What that file has to contain"
+        },
+        "package": {
+          "type": "string",
+          "description": "Name in Packages/manifest.json"
+        },
+        "below": {
+          "type": "string",
+          "description": "Only versions below this one"
+        },
+        "object": {
+          "allOf": [
+            {
+              "$ref": "#/definitions/names"
+            }
+          ],
+          "description": "Class of a node or resource in .tscn and .tres"
+        },
+        "has": {
+          "type": "object",
+          "additionalProperties": {
+            "oneOf": [
+              {
+                "type": "string",
+                "format": "regex"
+              },
+              {
+                "const": true
+              }
+            ]
+          },
+          "description": "Properties that are written down, true for any value"
+        },
+        "lacks": {
+          "allOf": [
+            {
+              "$ref": "#/definitions/names"
+            }
+          ],
+          "description": "Properties that are not written down, so the default counts"
+        },
+        "parent": {
+          "type": "string",
+          "description": "Class of the parent node"
+        },
+        "parentOf": {
+          "type": "string",
+          "description": "Class of a direct child"
+        },
+        "setting": {
+          "type": "string",
+          "description": "Name of a project setting, `input/*` for a whole group"
+        },
+        "matches": {
+          "type": "string",
+          "format": "regex"
+        }
+      }
+    },
+    "rule": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "title": {
+          "type": "string"
+        },
+        "removed": {
+          "type": "string",
+          "description": "First version without it"
+        },
+        "changed": {
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 1
+            }
+          ],
+          "description": "First version that behaves differently"
+        },
+        "deprecated": {
+          "type": "string",
+          "description": "First version that warns"
+        },
+        "automatic": {
+          "type": "boolean",
+          "description": "The engine rewrites it by itself, so it is only shown with --all"
+        },
+        "undocumented": {
+          "type": "boolean",
+          "description": "The official upgrade guide does not mention it"
+        },
+        "docsOnly": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "removed",
+              "changed",
+              "deprecated"
+            ]
+          },
+          "description": "Versions that only the documentation confirms"
+        },
+        "match": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/matcher"
+          },
+          "minItems": 1,
+          "description": "One of these has to fit"
+        },
+        "when": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/matcher"
+          },
+          "minItems": 1,
+          "description": "All of these have to be somewhere in the project"
+        },
+        "unless": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/matcher"
+          },
+          "minItems": 1,
+          "description": "None of these may be in the project"
+        },
+        "whenFile": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/matcher"
+          },
+          "minItems": 1,
+          "description": "Like `when`, but in the same file"
+        },
+        "unlessFile": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/matcher"
+          },
+          "minItems": 1,
+          "description": "Like `unless`, but in the same file"
+        },
+        "fix": {
+          "type": "string"
+        },
+        "sources": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string",
+                "pattern": "^https://"
+              }
+            },
+            "required": [
+              "title",
+              "url"
+            ]
+          }
+        },
+        "evidence": {
+          "oneOf": [
+            {
+              "const": "docs"
+            },
+            {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object"
+              }
+            }
+          ],
+          "description": "What scripts/verify-rules.mjs looks for in the engine source"
+        },
+        "tests": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "hit": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "oneOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "string"
+                    }
+                  }
+                ]
+              }
+            },
+            "miss": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "oneOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "string"
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          "required": [
+            "hit",
+            "miss"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "match",
+        "fix",
+        "sources",
+        "evidence",
+        "tests"
+      ],
+      "anyOf": [
+        {
+          "required": [
+            "removed"
+          ]
+        },
+        {
+          "required": [
+            "changed"
+          ]
+        },
+        {
+          "required": [
+            "deprecated"
+          ]
+        }
+      ]
+    }
+  }
+}
