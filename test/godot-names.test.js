@@ -60,6 +60,14 @@ test('a function that Godot accepts in place of its own', () => {
   assert.deepEqual(godot({ ...relaxed, ...script('Node', same) }), []);
 });
 
+test('a hidden built-in function breaks only where the project says so', () => {
+  const strict = { 'project.godot': 'config_version=5\n\n[debug]\n\ngdscript/warnings/shadowed_global_identifier=2\n' };
+  assert.deepEqual(hits('Node', 'var ord = 1'), []);
+  assert.deepEqual(godot({ ...strict, ...script('Node', 'var ord = 1') }), ['name-of-new-member a.gd:2']);
+  for (const line of ['func ord(): pass', 'signal ord', 'enum { ord }', '@warning_ignore("shadowed_global_identifier")\nvar ord = 1']) assert.deepEqual(godot({ ...strict, ...script('Node', line) }), [], line);
+  assert.deepEqual(godot({ ...strict, ...script('Node', 'var UINT8_MAX = 1') }), []);
+});
+
 test('new functions that Godot calls: only the wrong shape breaks', () => {
   assert.deepEqual(hits('TileMapLayer', 'func _update_cells(): pass', { from: '4.3' }), ['name-of-new-member a.gd:2']);
   assert.deepEqual(hits('TileMapLayer', 'func _update_cells(coords, forced): pass', { from: '4.3' }), []);

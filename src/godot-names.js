@@ -36,6 +36,8 @@ export function godotNames() {
   return (table = { releases: data.releases, classes, members, calls });
 }
 
+const GLOBAL = ['@GDScript', '@GlobalScope'];
+
 const inside = (spans, i) => spans.some(([a, b]) => i >= a && i < b);
 const KIND = { p: 'property', m: 'function', v: 'function', s: 'signal', c: 'constant' };
 
@@ -67,6 +69,7 @@ export function checkGodotNames({ from, to, types, settings, scripts, byFile }) 
   // The project can switch off the check that turns an overridden engine function into an error.
   const setting = (name) => settings.project?.values.get(`debug/gdscript/warnings/${name}`)?.value;
   const strict = setting('enable') !== 'false' && !/^[01]$/.test(setting('native_method_override') ?? '');
+  const hides = setting('enable') !== 'false' && setting('shadowed_global_identifier') === '2';
 
   for (const script of scripts) {
     const lines = script.text.split('\n');
@@ -77,6 +80,12 @@ export function checkGodotNames({ from, to, types, settings, scripts, byFile }) 
       for (const d of cls.declared ?? []) {
         if (d.kind !== 'func' && newClass(d.name)) {
           report('name-of-new-class', 'breaks', d, { since: since(classes.get(d.name)), title: `${d.name} is a class of Godot now`, fix: 'Rename yours everywhere you use it. Scripts with a class, variable or constant of this name no longer load.', source: page(d.name) });
+          continue;
+        }
+        // Hiding a built-in function is only a warning, unless the project made that warning an error.
+        const builtIn = hides && ['var', 'const'].includes(d.kind) && !find(GLOBAL, d.name, f) && find(GLOBAL, d.name, t);
+        if (builtIn?.kind === 'm' && !d.ignores.includes('shadowed_global_identifier') && !script.file.startsWith('addons/')) {
+          report('name-of-new-member', 'breaks', d, { since: since(builtIn.spans), title: `${d.name}() is a function of Godot now`, fix: 'Rename yours. Your project treats a hidden built-in function as an error.', source: page(builtIn.owner) });
           continue;
         }
         if (d.kind === 'class_name' || d.kind === 'class') continue;

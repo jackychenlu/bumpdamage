@@ -71,12 +71,12 @@ export function outlineGDScript(text, path) {
       if (word === 'const' && file?.endsWith('.gd')) main.aliases.set(name, file);
       const type = isP(s[i + 2], ':') ? readType(s, i + 3).type : null;
       owner.members.set(name, type);
-      declare(owner, word, s[i + 1]);
+      declare(owner, word, s[i + 1], { ignores: notes });
       if (!type) (owner.initial ??= []).push({ name, st, at: s.findIndex((t, k) => k > i && t.t === 'p' && (t.v === '=' || t.v === ':=')), sure: s.some((t) => isP(t, ':=')) || word === 'const' });
     } else if (word === 'signal' || word === 'enum') {
       if (s[i + 1]?.t === 'id') owner.members.set(name, null);
       declare(owner, word, s[i + 1]);
-      if (word === 'enum' && isP(s[i + 1], '{')) for (let k = i + 2; k < s.length; k++) if (isP(s[k - 1], '{') || isP(s[k - 1], ',')) declare(owner, 'const', s[k]);
+      if (word === 'enum' && isP(s[i + 1], '{')) for (let k = i + 2; k < s.length; k++) if (isP(s[k - 1], '{') || isP(s[k - 1], ',')) declare(owner, 'value', s[k]);
       if (word === 'enum') for (const t of s.slice(i + 1)) if (t.t === 'id') owner.members.set(t.v, null);
     }
   }
