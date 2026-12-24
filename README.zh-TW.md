@@ -42,15 +42,15 @@ CHANGES WITHOUT AN ERROR
 需要 Node 20 以上。在你的專案資料夾裡執行：
 
 ```
-npx github:jackychenlu/bumpdamage
+npx --allow-git=root github:jackychenlu/bumpdamage
 ```
 
-目前沒有放上 npm。想先看它抓到東西的樣子，可以把這個 repo 抓下來，執行 `node bin/bumpdamage.js examples`。
+npm 12 沒有這個參數就不會安裝 GitHub 上的套件，舊版 npm 會直接忽略它。目前沒有放上 npm。想先看它抓到東西的樣子，可以把這個 repo 抓下來，執行 `node bin/bumpdamage.js examples`。
 
 它會從 `project.godot` 或 `ProjectVersion.txt` 讀出你現在的版本，再和它認得的最新版比較，也就是 Godot 4.8 和 Unity 6.7。想升到別的版本就這樣寫：
 
 ```
-npx github:jackychenlu/bumpdamage my-game --to 4.6
+npx --allow-git=root github:jackychenlu/bumpdamage my-game --to 4.6
 ```
 
 | 選項 | 作用 |

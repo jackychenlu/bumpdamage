@@ -42,15 +42,15 @@ You do not need to have the engine installed. Your project is only read, never c
 You need Node 20 or newer. In your project folder:
 
 ```
-npx github:jackychenlu/bumpdamage
+npx --allow-git=root github:jackychenlu/bumpdamage
 ```
 
-It is not on npm. To see it find something first, clone this repository and run `node bin/bumpdamage.js examples`.
+npm 12 refuses packages from GitHub without that flag, older versions ignore it. It is not on npm. To see it find something first, clone this repository and run `node bin/bumpdamage.js examples`.
 
 It reads the current version from `project.godot` or `ProjectVersion.txt` and compares it with the newest version it knows, Godot 4.8 and Unity 6.7. To go somewhere else:
 
 ```
-npx github:jackychenlu/bumpdamage my-game --to 4.6
+npx --allow-git=root github:jackychenlu/bumpdamage my-game --to 4.6
 ```
 
 | Option | What it does |
