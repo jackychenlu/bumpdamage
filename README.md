@@ -15,6 +15,10 @@ BREAKS
     Write get_node_rpc_config().
       marble.gd:8  print(own_glass, get_rpc_config())
 
+  Logger is a class of Godot now  [since 4.5]
+    Rename yours everywhere you use it. Scripts with a class, variable or constant of this name no longer load.
+      log_book.gd:1  class_name Logger
+
 CHANGES WITHOUT AN ERROR
 
   Highlights from the sun get twice as strong  [since 4.4]
@@ -31,22 +35,22 @@ This is shortened. Each entry also links to the official note or the engine's so
 You do not need to have the engine installed. Your project is only read, never changed or run, and nothing leaves your computer.
 
 > [!IMPORTANT]
-> This is a first version. Nobody has tried it by hand yet, and nothing in it was tested inside Godot or Unity. The rules were compared with the source code of the engines and tried on public projects, see [below](#what-has-not-been-checked).
+> This is a first version, and nobody has tried it by hand yet. The rules were compared with the source code of the engines and tried on public projects. Only the check for names was tested inside Godot, and nothing inside Unity, see [below](#what-has-not-been-checked).
 
 ## Try it
 
 You need Node 20 or newer. In your project folder:
 
 ```
-npx github:jackychenlu/bumpdamage
+npx --allow-git=root github:jackychenlu/bumpdamage
 ```
 
-It is not on npm. To see it find something first, clone this repository and run `node bin/bumpdamage.js examples`.
+npm 12 refuses packages from GitHub without that flag, older versions ignore it. It is not on npm. To see it find something first, clone this repository and run `node bin/bumpdamage.js examples`.
 
 It reads the current version from `project.godot` or `ProjectVersion.txt` and compares it with the newest version it knows, Godot 4.8 and Unity 6.7. To go somewhere else:
 
 ```
-npx github:jackychenlu/bumpdamage my-game --to 4.6
+npx --allow-git=root github:jackychenlu/bumpdamage my-game --to 4.6
 ```
 
 | Option | What it does |
@@ -71,6 +75,14 @@ There are 47 rules for Godot 4.0 to 4.8 and 38 for Unity 2020.3 to 6.7 (6000.7).
 | Godot | GDScript, `.tscn`, `.tres`, shaders, `project.godot`, `.csproj` |
 | Unity | C# in `Assets` and `Packages`, `ProjectSettings.asset`, `manifest.json`, Gradle templates |
 
+### Names that Godot takes
+
+Every release of Godot adds classes, properties and functions. When you already use one of those names, your script stops loading, and no upgrade guide lists that. A `class_name Logger` or an autoload called `Logger` breaks in 4.5. Your own `get_gravity()` on a `CharacterBody2D` breaks in 4.3.
+
+bumpdamage carries a table of all 1,108 classes and their members from 4.0 to 4.8 and compares it with what your scripts declare, for the classes they build on. It also reports calls whose number of arguments no longer fits, and members that are gone without a rule of their own.
+
+### Types
+
 It follows types, so a method of yours that is also called `GetInstanceID` is left alone. Code inside `#if UNITY_6000_0_OR_NEWER` is judged for the version you are going to.
 
 Six of the Godot rules are about defaults that changed although the official upgrade guide does not mention it. We found them by comparing the class reference of every release: the sun (4.4), what navigation meshes are baked from (4.4) and how long their edges get (4.2), cellular noise (4.2), `AudioStreamRandomizer` (4.2) and `NavigationObstacle` (4.1). In our test one in eight Godot projects had a sun that would change.
@@ -83,14 +95,15 @@ On 349 projects that it had never seen it reported 1,313 places. We found 5 wron
 
 ## What has not been checked
 
-- **In an engine:** nothing was run in Godot or Unity. For 85 of the 96 version numbers a script finds the change in the engine's source, between the release before and the release after.
+- **In an engine:** the rules were not run in Godot or Unity. The check for names was: we wrote 240 small scripts that each declare one name from the table, and Godot 4.3 and 4.8 agreed with bumpdamage on all of them. No complete project was upgraded in an engine.
+- **Version numbers:** for 85 of the 96 version numbers a script finds the change in the engine's source, between the release before and the release after.
 - **Only from the documentation:** the other 11 version numbers come from Unity's guides, because that part of Unity is not public or not visible in its C# code. The rules are `cinemachine-3`, `gradle-templates` (4 versions), `force-with-acceleration`, `urp-after-rendering`, `bundled-system-dlls`, `diagnostics-on`, `ios-minimum`, and the 6.3 step of `urp-render-pass`.
 - **On real code:** 26 Godot rules and 13 Unity rules never matched in our 534 test projects. They are only tested on small examples. [They are listed here](docs/measurements.md#rules-that-never-found-anything).
 - **On other systems:** it was only run on Linux.
 
 ## What it cannot do
 
-- It only knows the changes in its rules, and each release has many more. No findings does not mean that the upgrade is safe. Make a backup and read the official guide too.
+- Apart from names in Godot, it only knows the changes in its rules, and each release has many more. No findings does not mean that the upgrade is safe. Make a backup and read the official guide too.
 - It is a snapshot. When you go to a version that is newer than the rules, the output says so.
 - C# scripts in Godot projects are not read. Neither are binary `.scn` and `.res` files, and Unity's scenes and prefabs.
 - Going from Godot 3 to 4 is not covered. Godot has its own converter for that.

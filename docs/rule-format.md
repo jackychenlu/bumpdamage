@@ -52,10 +52,14 @@ When the type of an object is unknown, nothing is reported. Set `"loose": true` 
 
 Please do not skip this step for the parts that can be checked. Guides leave things out: six of the Godot rules are about changes that the upgrade guide does not mention.
 
+## Names without a rule
+
+[data/godot-names.json](../data/godot-names.json) lists every class and member of Godot that is not the same in all releases. Names that are taken, gone or called with other arguments need no rule. Write one when there is a replacement to point to. Where a rule finds something, the table stays silent about that line.
+
 ## Adding a rule
 
 1. Add it to the JSON file, with at least one example that has to match and one similar that must not.
 2. Run `npm test` and `npm run verify-rules -- your-rule-id`.
 3. If you can, run it on a real project and look at what it finds.
 
-After a new engine release, add it to `RELEASES` in `scripts/sources.mjs`, run `node scripts/build-types.mjs` to refresh the class lists in `data/`, and raise `latest` in the rule file once the changes of that release are in.
+After a new engine release, add it to `RELEASES` in `scripts/sources.mjs`, run `node scripts/build-types.mjs` and `npm run build-names` to refresh the lists in `data/`, and raise `latest` in the rule file once the changes of that release are in.

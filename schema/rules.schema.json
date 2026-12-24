@@ -17,6 +17,10 @@
       "type": "string",
       "description": "First version whose changes are covered"
     },
+    "names": {
+      "type": "boolean",
+      "description": "Also compare the project with the table of names in data/"
+    },
     "latest": {
       "type": "string",
       "description": "Newest release that the rules were checked against"

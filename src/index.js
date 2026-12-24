@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { checkGodotNames } from './godot-names.js';
 import { parseResource, sceneNodes } from './godot-resource.js';
 import { matchFact, matchSetting, stageBetween } from './match.js';
 import { godotSettings, projectFiles, projectVersion, unityPackages, unitySettings } from './project.js';
@@ -32,7 +33,7 @@ export function checkProject(project, { from, to, pack = loadRules(project.engin
   if (compareVersions(from, to) >= 0) return { ...report, problem: 'nothing-to-do' };
 
   const active = pack.rules.map((rule) => ({ rule, ...stageBetween(rule, from, to) })).filter((r) => r.stage);
-  const { byFile, settings, types } = (project.engine === 'godot' ? collectGodot : collectUnity)(names, read, to, report, pack.types);
+  const { byFile, settings, types, scripts } = (project.engine === 'godot' ? collectGodot : collectUnity)(names, read, to, report, pack.types);
 
   const hit = (matcher, file, facts) => facts.map((fact) => ({ fact, file, confidence: matchFact(matcher, fact, types) })).filter((h) => h.confidence);
   const anywhere = (matcher) => {
@@ -61,9 +62,14 @@ export function checkProject(project, { from, to, pack = loadRules(project.engin
       }
     }
   }
+  if (project.engine === 'godot' && pack.names) {
+    // Where a rule already explains the place, its advice is the better one.
+    const known = new Set(report.findings.map((f) => `${f.file}:${f.line}`));
+    report.findings.push(...checkGodotNames({ from, to, types, settings, scripts, byFile }).filter((f) => !known.has(`${f.file}:${f.line}`)));
+  }
   report.files = byFile.size;
   const order = { breaks: 0, changes: 1, deprecated: 2 };
-  report.findings.sort((a, b) => order[a.stage] - order[b.stage] || compareVersions(a.since, b.since) || (a.rule < b.rule ? -1 : a.rule > b.rule ? 1 : 0) || (a.file < b.file ? -1 : a.file > b.file ? 1 : a.line - b.line));
+  report.findings.sort((a, b) => order[a.stage] - order[b.stage] || compareVersions(a.since, b.since) || (a.rule < b.rule ? -1 : a.rule > b.rule ? 1 : 0) || (a.title < b.title ? -1 : a.title > b.title ? 1 : 0) || (a.file < b.file ? -1 : a.file > b.file ? 1 : a.line - b.line));
   return report;
 }
 
@@ -175,7 +181,7 @@ function collectGodot(names, read) {
       byFile.set(file, { facts, ignored: ignoresIn(text) });
     } else if (/\.csproj$/.test(file)) byFile.set(file, { facts: [{ kind: 'file', name: file, content: () => read(file), line: 1, text: file }] });
   }
-  return { byFile, settings, types };
+  return { byFile, settings, types, scripts: [...scripts.values()] };
 }
 
 function collectUnity(names, read, to, report, extraTypes) {
