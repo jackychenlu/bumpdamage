@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
+import { NAME_CHECKS } from './godot-names.js';
 import { checkProject, findProjects, loadRules } from './index.js';
 import { compareVersions, line, parseVersion } from './version.js';
 
@@ -48,7 +49,10 @@ function label(engine, version) {
 
 function groupByRule(findings) {
   const groups = new Map();
-  for (const f of findings) groups.set(f.rule, [...(groups.get(f.rule) ?? []), f]);
+  for (const f of findings) {
+    const key = `${f.rule} ${f.title}`;
+    groups.set(key, [...(groups.get(key) ?? []), f]);
+  }
   return [...groups.values()];
 }
 
@@ -93,6 +97,7 @@ function printRules(write) {
       const spans = ['deprecated', 'changed', 'removed'].filter((k) => r[k]).map((k) => `${k} ${[r[k]].flat().map((v) => label(engine, v)).join(', ')}`);
       write(`${engine}/${r.id}  [${spans.join('; ')}]  ${r.title}`);
     }
+    if (loadRules(engine).names) for (const [id, title] of Object.entries(NAME_CHECKS)) write(`${engine}/${id}  [every release]  ${title}`);
   }
 }
 

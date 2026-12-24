@@ -68,3 +68,13 @@ So it finds most of what its rules describe, as long as the type can be followed
 
 - **Godot:** `path-follow-lookahead`, `navigation-agent-properties`, `navigation-obstacle-radius`, `navigation-obstacle-default`, `navigation-server-agents`, `editor-preview-generator`, `graph-edit-renames`, `graph-node-slots`, `tilemap-quadrant-size`, `skeleton-bone-pose-changed`, `navigation-region-avoidance`, `translation-parser-plugin`, `node-get-rpc-config`, `rendering-server-interpolation`, `rich-text-image-percent`, `spectrum-analyzer-tap-back`, `image-compress-astc`, `node3d-world-callbacks`, `font-outline-color`, `auto-translate-inherit`, `decal-modulate`, `curve-range`, `rich-text-image-size`, `audio-area-mask`, `jolt-world-boundary`, `animation-player-active`
 - **Unity:** `terrain-tools-namespace`, `keystore-passwords`, `material-from-text`, `urp-setup-render-passes`, `model-importer-names`, `playable-delay`, `audio-arrays`, `audio-setup`, `screen-keyboard-touches`, `force-with-acceleration`, `bundled-system-dlls`, `web-request-post`, `navmesh-query`
+
+## Names that Godot takes
+
+Added on 24 December 2026.
+
+**In the engine.** For each kind of clash we first tried in Godot 4.0, 4.2, 4.3, 4.4 and 4.8 what really happens. Then a script picked 240 names at random from the table of names that changed after 4.0, and wrote a small script for each: a variable, constant, signal or function with that name, on the class it belongs to, some of them with one argument too many. Godot 4.3 and Godot 4.8 checked each script. In 132 cases it loads in 4.3 and not in 4.8. bumpdamage said the same in all 240.
+
+**On public projects.** 735 repositories, of which 471 projects are on Godot 4.0 to 4.7. The new checks reported 13 places in 13 projects: 9 clashes with a new class (8 of them `Logger`), 3 calls to `FileAccess.get_as_text(true)`, and one `get_gravity()`. We read all of them and they are right. None of these projects was opened in an engine. The first run also reported 50 members as gone that had only moved to a parent class. That is fixed.
+
+**What it does not see.** It compares names, not types, so a function with the right number of arguments and a wrong return type is not reported when you switched off the warning for overridden functions. In `addons/` Godot does not show that warning, so there only a different number of arguments counts. If you changed which folders Godot excludes, this can be wrong.

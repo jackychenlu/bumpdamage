@@ -27,11 +27,11 @@ export const godotApi = (version) =>
       for (const m of xml.matchAll(/<(member|signal|constant|theme_item) name="([^"]+)"([^>]*)>/g)) {
         const kind = { member: 'property', theme_item: 'theme' }[m[1]] ?? m[1];
         const name = kind === 'theme' ? `theme/${attr(m[3], 'data_type')}/${m[2]}` : m[2];
-        add(name, { kind, type: attr(m[3], 'type'), default: attr(m[3], 'default'), deprecated: attr(m[3], 'deprecated'), getter: attr(m[3], 'getter'), setter: attr(m[3], 'setter') });
+        add(name, { kind, type: attr(m[3], 'type'), default: attr(m[3], 'default'), deprecated: attr(m[3], 'deprecated'), getter: attr(m[3], 'getter'), setter: attr(m[3], 'setter'), overrides: attr(m[3], 'overrides') });
       }
       for (const m of xml.matchAll(/<method name="([^"]+)"([^>]*)>([\s\S]*?)<\/method>/g)) {
-        const params = [...m[3].matchAll(/<param index="\d+" name="([^"]+)" type="([^"]+)"/g)].map((p) => [p[1], p[2]]);
-        add(m[1], { kind: 'method', type: /<return type="([^"]+)"/.exec(m[3])?.[1], params, virtual: /virtual/.test(attr(m[2], 'qualifiers') ?? '') || undefined, deprecated: attr(m[2], 'deprecated') });
+        const params = [...m[3].matchAll(/<param index="\d+" name="([^"]+)" type="([^"]+)"([^>]*)>/g)].map((p) => [p[1], p[2], ...(/\bdefault="/.test(p[3]) ? ['optional'] : [])]);
+        add(m[1], { kind: 'method', type: /<return type="([^"]+)"/.exec(m[3])?.[1], params, virtual: /virtual/.test(attr(m[2], 'qualifiers') ?? '') || undefined, vararg: /vararg/.test(attr(m[2], 'qualifiers') ?? '') || undefined, deprecated: attr(m[2], 'deprecated') });
       }
       classes[head[1]] = { base: attr(head[2], 'inherits'), members };
     }

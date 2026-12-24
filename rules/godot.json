@@ -3,6 +3,7 @@
   "engine": "godot",
   "oldest": "4.0",
   "latest": "4.8",
+  "names": true,
   "rules": [
     {
       "id": "path-follow-lookahead",

@@ -4,16 +4,34 @@
   "private": true,
   "description": "Lists what breaks and what silently changes before you upgrade a Godot or Unity project.",
   "type": "module",
-  "bin": { "bumpdamage": "bin/bumpdamage.js" },
+  "bin": {
+    "bumpdamage": "bin/bumpdamage.js"
+  },
   "exports": "./src/index.js",
-  "files": ["bin", "src", "rules", "data", "schema"],
-  "engines": { "node": ">=20" },
+  "files": [
+    "bin",
+    "src",
+    "rules",
+    "data",
+    "schema"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "test": "node --test",
     "verify-rules": "node scripts/verify-rules.mjs",
-    "example": "node bin/bumpdamage.js examples"
+    "example": "node bin/bumpdamage.js examples",
+    "build-names": "node scripts/build-names.mjs"
   },
-  "keywords": ["godot", "unity", "gdscript", "upgrade", "migration", "breaking-changes"],
+  "keywords": [
+    "godot",
+    "unity",
+    "gdscript",
+    "upgrade",
+    "migration",
+    "breaking-changes"
+  ],
   "license": "MIT",
   "author": "jackychenlu"
 }

@@ -15,6 +15,10 @@ BREAKS
     Write get_node_rpc_config().
       marble.gd:8  print(own_glass, get_rpc_config())
 
+  Logger is a class of Godot now  [since 4.5]
+    Rename yours everywhere you use it. Scripts with a class, variable or constant of this name no longer load.
+      log_book.gd:1  class_name Logger
+
 CHANGES WITHOUT AN ERROR
 
   Highlights from the sun get twice as strong  [since 4.4]
@@ -31,7 +35,7 @@ CHANGES WITHOUT AN ERROR
 不需要安裝引擎。它只讀你的專案，不會修改或執行，也不會把任何東西傳出你的電腦。
 
 > [!IMPORTANT]
-> 這是第一版。還沒有人實際用過，也沒有在 Godot 或 Unity 裡測試過。規則是和引擎原始碼核對，再拿公開專案試跑的，詳情見[下面](#還沒驗證的部分)。
+> 這是第一版，還沒有人實際用過。規則是和引擎原始碼核對，再拿公開專案試跑的。只有名稱檢查在 Godot 裡測過，Unity 裡則完全沒測過，詳情見[下面](#還沒驗證的部分)。
 
 ## 試用
 
@@ -71,6 +75,14 @@ Godot 4.0 到 4.8 有 47 條規則，Unity 2020.3 到 6.7（6000.7）有 38 條�
 | Godot | GDScript、`.tscn`、`.tres`、shader、`project.godot`、`.csproj` |
 | Unity | `Assets` 和 `Packages` 裡的 C#、`ProjectSettings.asset`、`manifest.json`、Gradle 範本 |
 
+### 被 Godot 拿去用的名稱
+
+Godot 每一版都會加入新的類別、屬性和函式。如果你剛好早就用了同樣的名稱，升級後腳本就載入不了，而升級指南不會列出這種事。例如 `class_name Logger` 或叫 `Logger` 的 autoload，到 4.5 就壞了；自己在 `CharacterBody2D` 上寫的 `get_gravity()`，到 4.3 就壞了。
+
+bumpdamage 內建一張表，記錄 4.0 到 4.8 全部 1,108 個類別和它們的成員，拿來和你的腳本宣告的名稱比對，而且只比對那支腳本真正繼承的類別。引數數量不再符合的呼叫，還有沒有專屬規則、但已經移除的成員，也會一起回報。
+
+### 型別
+
 它會追蹤型別，所以你自己寫的方法就算也叫 `GetInstanceID`，也不會被誤報。包在 `#if UNITY_6000_0_OR_NEWER` 裡的程式碼，會用你要升到的版本來判斷。
 
 有六條 Godot 規則，講的是預設值改了、官方升級指南卻沒提到的地方。這是我們逐版比對類別參考文件找出來的：太陽的反光（4.4）、導航網格用什麼來烘焙（4.4）和邊長上限（4.2）、cellular 雜訊（4.2）、`AudioStreamRandomizer`（4.2），還有 `NavigationObstacle`（4.1）。在我們的測試裡，每八個 Godot 專案就有一個的太陽會變。
@@ -83,14 +95,15 @@ Godot 4.0 到 4.8 有 47 條規則，Unity 2020.3 到 6.7（6000.7）有 38 條�
 
 ## 還沒驗證的部分
 
-- **在引擎裡執行**：完全沒有在 Godot 或 Unity 裡跑過。96 個版本號裡有 85 個，是用程式比對改動前後兩版的引擎原始碼，確認改動真的在那一版發生。
+- **在引擎裡執行**：規則沒有在 Godot 或 Unity 裡跑過。名稱檢查有：我們寫了 240 支小腳本，每支宣告表裡的一個名稱，Godot 4.3 和 4.8 的結果和 bumpdamage 全部一致。沒有拿完整的專案在引擎裡升級過。
+- **版本號**：96 個版本號裡有 85 個，是用程式比對改動前後兩版的引擎原始碼，確認改動真的在那一版發生。
 - **只對照過文件**：另外 11 個版本號只有 Unity 官方指南可以依據，因為那部分沒有公開，或在 C# 原始碼裡看不到。這些規則是 `cinemachine-3`、`gradle-templates`（4 個版本）、`force-with-acceleration`、`urp-after-rendering`、`bundled-system-dlls`、`diagnostics-on`、`ios-minimum`，還有 `urp-render-pass` 在 6.3 的那一步。
 - **在真實程式碼上**：有 26 條 Godot 規則和 13 條 Unity 規則，在 534 個測試專案裡一次都沒出現過，只用我們自己寫的小範例測過。[清單在這裡](docs/measurements.md#rules-that-never-found-anything)（英文）。
 - **其他作業系統**：只在 Linux 上跑過。
 
 ## 做不到的事
 
-- 它只認得規則裡有的改動，而每一版實際改的東西多很多。沒有回報，不代表升級一定安全。升級前還是要備份，也看一下官方指南。
+- 除了 Godot 的名稱，它只認得規則裡有的改動，而每一版實際改的東西多很多。沒有回報，不代表升級一定安全。升級前還是要備份，也看一下官方指南。
 - 規則停在它寫好的那一天。你要升的版本比規則新時，輸出會提醒你。
 - 不讀 Godot 專案裡的 C# 腳本，也不讀二進位的 `.scn` 和 `.res`，還有 Unity 的場景和 prefab。
 - 不支援從 Godot 3 升到 4，Godot 自己有轉換工具。

@@ -29,31 +29,41 @@ export function outlineGDScript(text, path) {
   const main = { key: path, name: null, base: 'RefCounted', members: new Map(), aliases: new Map(), indent: -1 };
   const classes = [main];
   const stack = [main];
+  let pending = [];
+  /** Remembers what a class declares and where, to compare it with the names of the engine. */
+  const declare = (cls, kind, token, more) => token?.t === 'id' && (cls.declared ??= []).push({ kind, name: token.v, line: token.line, column: token.col, ...more });
   for (const st of statements.filter((x) => x.s.length)) {
     let { s } = st;
     while (stack.length > 1 && st.indent <= stack.at(-1).indent) stack.pop();
     st.owner = stack.at(-1);
     let i = 0;
+    const notes = pending;
     while (isP(s[i], '@')) {
+      if (s[i + 1]?.v === 'warning_ignore') notes.push(...s.slice(i + 2, closing(s, i + 2)).filter((t) => t.t === 'str').map((t) => t.v));
       i += 2;
       if (isP(s[i], '(')) i = closing(s, i) + 1;
     }
-    if (s[i]?.v === 'static') i++;
+    pending = i >= s.length ? notes : [];
+    const isStatic = s[i]?.v === 'static';
+    if (isStatic) i++;
     const owner = stack.at(-1);
     const word = s[i]?.t === 'id' ? s[i].v : null;
     const name = s[i + 1]?.v;
     if (owner.func && !['class'].includes(word)) continue;
     if (word === 'class_name') {
       main.name = name;
+      declare(main, 'class_name', s[i + 1]);
       if (s[i + 2]?.v === 'extends') main.base = extendsOf(s, i + 3);
     } else if (word === 'extends') owner.base = extendsOf(s, i + 1);
     else if (word === 'class') {
       const inner = { key: `${path}::${name}`, name, inner: true, base: s[i + 2]?.v === 'extends' ? extendsOf(s, i + 3) : 'RefCounted', members: new Map(), aliases: main.aliases, indent: st.indent };
       main.aliases.set(name, inner.key);
+      declare(owner, 'class', s[i + 1]);
       classes.push(inner);
       stack.push(inner);
     } else if (word === 'func') {
       const close = closing(s, i + 2);
+      declare(owner, 'func', s[i + 1], { ...countParams(s, i + 2, close), isStatic, ignores: notes });
       owner.members.set(name, isP(s[close + 1], '->') ? readType(s, close + 2).type : null);
       stack.push({ func: true, indent: st.indent, cls: owner });
     } else if (word === 'var' || word === 'const') {
@@ -61,13 +71,36 @@ export function outlineGDScript(text, path) {
       if (word === 'const' && file?.endsWith('.gd')) main.aliases.set(name, file);
       const type = isP(s[i + 2], ':') ? readType(s, i + 3).type : null;
       owner.members.set(name, type);
+      declare(owner, word, s[i + 1]);
       if (!type) (owner.initial ??= []).push({ name, st, at: s.findIndex((t, k) => k > i && t.t === 'p' && (t.v === '=' || t.v === ':=')), sure: s.some((t) => isP(t, ':=')) || word === 'const' });
     } else if (word === 'signal' || word === 'enum') {
       if (s[i + 1]?.t === 'id') owner.members.set(name, null);
+      declare(owner, word, s[i + 1]);
+      if (word === 'enum' && isP(s[i + 1], '{')) for (let k = i + 2; k < s.length; k++) if (isP(s[k - 1], '{') || isP(s[k - 1], ',')) declare(owner, 'const', s[k]);
       if (word === 'enum') for (const t of s.slice(i + 1)) if (t.t === 'id') owner.members.set(t.v, null);
     }
   }
   return { path, text, statements, classes, main };
+}
+
+/** How many arguments a function can take, and how many it needs. */
+function countParams(s, open, close) {
+  let total = 0;
+  let optional = 0;
+  for (let i = open + 1, depth = 0, empty = true, hasDefault = false; i <= close; i++) {
+    if (i === close || (depth === 0 && isP(s[i], ','))) {
+      if (!empty) total++;
+      if (hasDefault) optional++;
+      empty = true;
+      hasDefault = false;
+      continue;
+    }
+    empty = false;
+    if (depth === 0 && (isP(s[i], '=') || isP(s[i], ':='))) hasDefault = true;
+    if (s[i].t === 'p' && '([{'.includes(s[i].v)) depth++;
+    else if (s[i].t === 'p' && ')]}'.includes(s[i].v)) depth--;
+  }
+  return { total, required: total - optional };
 }
 
 function extendsOf(s, i) {
